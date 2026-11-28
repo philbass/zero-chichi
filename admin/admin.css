@@ -56,6 +56,11 @@ small { font-size: 13px; }
 .ligne .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ligne .nom { font-weight: 600; font-size: 15px; }
 .ligne .doux { font-size: 13px; }
+button.ligne { width: 100%; border: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; min-height: 72px; }
+button.ligne:disabled { opacity: .7; cursor: default; }
+.segment { display: flex; gap: 4px; background: var(--trait); border-radius: 999px; padding: 4px; }
+.segment button { flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: none; font-weight: 700; font-size: 15px; color: var(--doux); cursor: pointer; }
+.segment button.on { background: var(--blanc); color: var(--texte); box-shadow: 0 1px 4px rgba(31,58,46,.15); }
 .vignette { width: 52px; height: 52px; flex: none; border-radius: 10px; background: var(--vert-clair) center / cover no-repeat; }
 .mois { margin-top: 6px; }
 .mois::first-letter { text-transform: uppercase; }
@@ -69,6 +74,7 @@ small { font-size: 13px; }
 .champ > span { margin-bottom: 0; }
 .champ input, .champ textarea { width: 100%; min-height: 48px; border: 1.5px solid var(--bord); border-radius: 14px; padding: 12px 14px; background: var(--blanc); font-size: 16px; line-height: 1.45; }
 .champ textarea { resize: vertical; }
+.champ.fixe { flex: none; }
 .rang { display: flex; gap: 10px; width: 100%; }
 .zone-photo { border: 2px dashed var(--bord); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; background: var(--blanc); }
 .photos { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }

@@ -11,6 +11,7 @@ const ILLUS = SITE + 'assets/illus/';
 // Mêmes catégories que CATS dans src/data.js (recopiées pour ne pas charger toutes les recettes).
 const CATS = ['Entrées', 'Soupe', 'Plats', 'Viandes', 'Accompagnement', 'Pâtes', 'Tartes salées', 'Desserts', 'Cakes', 'Pain', 'Sauces', 'Apéro'];
 const CLE_BROUILLON = 'zca:brouillon';
+const CLE_EDITION = 'zca:edition'; // correction d'une recette existante, gardée à part du brouillon
 const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -51,8 +52,9 @@ async function reduirePhoto(file) {
   return { type: 'image/jpeg', data: sansEntete(url), url };
 }
 
-const lireBrouillon = () => { try { return JSON.parse(localStorage.getItem(CLE_BROUILLON)) || null; } catch { return null; } };
-const garderBrouillon = b => { try { b ? localStorage.setItem(CLE_BROUILLON, JSON.stringify(b)) : localStorage.removeItem(CLE_BROUILLON); } catch { /* plein : on garde en mémoire seulement */ } };
+const lireBrouillon = (cle = CLE_BROUILLON) => { try { return JSON.parse(localStorage.getItem(cle)) || null; } catch { return null; } };
+const garderBrouillon = (b, cle = CLE_BROUILLON) => { try { b ? localStorage.setItem(cle, JSON.stringify(b)) : localStorage.removeItem(cle); } catch { /* plein : on garde en mémoire seulement */ } };
+const estEnLigne = r => !r.added || r.added <= today();
 const VIDE = { texte: '', note: '', photos: [], recette: null, remarques: '', image: null, essaiIllus: 0, quand: 'creneau', date: '' };
 
 /* ── Petits éléments ──────────────────────────────────────────────────── */
@@ -70,6 +72,7 @@ const I = {
   redo: <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" />,
   pen: <path d="M4 20h4L19 9l-4-4L4 16z" />,
   x: <path d="M6 6l12 12M18 6L6 18" />,
+  upload: <path d="M12 16V4M6 10l6-6 6 6M5 20h14" />,
   home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   cal: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
   list: <path d="M4 5h16M4 12h16M4 19h10" />,
@@ -111,32 +114,62 @@ export default function Admin() {
   const [etat, setEtat] = useState(null);
   const [erreurEtat, setErreurEtat] = useState('');
   const [b, setB] = useState(() => lireBrouillon());
+  const [ed, setEd] = useState(() => lireBrouillon(CLE_EDITION));
+  const [mode, setMode] = useState('nouveau'); // « nouveau » ou « edition »
   const [publiee, setPubliee] = useState(null);
+  const [ouverture, setOuverture] = useState({ id: '', err: '' });
 
   const charger = (c = code) => api.etat(c).then(e => { setEtat(e.recettes); setErreurEtat(''); return true; })
     .catch(e => { if (e.status === 401) { garderCode(''); setCode(''); } setErreurEtat(e.message); return false; });
   useEffect(() => { if (code || DEMO) charger(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const maj = patch => setB(prev => { const n = { ...(prev || VIDE), ...patch }; garderBrouillon(n); return n; });
+  const majNouveau = patch => setB(prev => { const n = { ...(prev || VIDE), ...patch }; garderBrouillon(n); return n; });
+  const majEdition = patch => setEd(prev => { const n = { ...prev, ...patch }; garderBrouillon(n, CLE_EDITION); return n; });
+  const maj = mode === 'edition' ? majEdition : majNouveau;
   const oublier = () => { garderBrouillon(null); setB(null); };
+  const oublierEdition = () => { garderBrouillon(null, CLE_EDITION); setEd(null); };
+
+  /** Ouvre une recette existante (en ligne ou programmée) pour la corriger. */
+  const ouvrir = async (r, retour) => {
+    if (ed?.recette?.id === r.id) { setMode('edition'); majEdition({ retour }); setEcran('apercu'); return; }
+    if (ed?.modifie && !window.confirm(`Abandonner les corrections en cours de « ${ed.recette.name} » ?`)) return;
+    setOuverture({ id: r.id, err: '' });
+    try {
+      const { recette } = await api.recette(r.id);
+      const n = { ...VIDE, edition: true, recette, image: null, enLigne: estEnLigne(recette), dateOrig: recette.added || '', quand: 'garder', modifie: false, retour };
+      garderBrouillon(n, CLE_EDITION); setEd(n); setMode('edition');
+      setOuverture({ id: '', err: '' });
+      setEcran('apercu');
+    } catch (e) { setOuverture({ id: '', err: e.message }); }
+  };
+  const onCorrigee = res => {
+    const r = ed.recette;
+    setEtat(e => (e || []).map(x => x.id === res.id ? { ...x, name: r.name, cats: r.cats, added: res.added, img: res.img, ...(ed.image && { imgData: ed.image }) } : x));
+    setPubliee({ id: res.id, name: r.name, added: res.added, corrigee: true });
+    oublierEdition(); setMode('nouveau'); setEcran('fait');
+  };
   useEffect(() => { window.scrollTo(0, 0); }, [ecran]);
 
   if (!code && !DEMO) return <Connexion onOk={c => { garderCode(c); setCode(c); setEcran('accueil'); }} />;
 
   const aller = setEcran;
-  const props = { b: b || VIDE, maj, aller, etat };
+  const props = { b: (mode === 'edition' ? ed : b) || VIDE, maj, aller, etat };
+  const listes = { etat, ouvrir, ouverture };
   switch (ecran) {
     case 'saisie': return <Saisie {...props} />;
     case 'traitement': return <Traitement {...props} />;
-    case 'apercu': return <Apercu {...props} />;
+    case 'apercu': return <Apercu {...props} onCorrigee={onCorrigee} />;
     case 'modifier': return <Modifier {...props} />;
-    case 'publication': return <Publication {...props} onPubliee={(r) => { setPubliee(r); setEtat(e => [...(e || []), r]); oublier(); aller('fait'); }} />;
+    case 'publication': return <Publication {...props} onCorrigee={onCorrigee} onPubliee={(r) => { setPubliee(r); setEtat(e => [...(e || []), r]); oublier(); aller('fait'); }} />;
     case 'fait': return <Fait r={publiee} aller={aller} />;
     default: return (
       <div className="ecran avec-onglets">
-        {ecran === 'calendrier' ? <Calendrier etat={etat} /> : ecran === 'recettes' ? <Recettes etat={etat} />
+        {ecran === 'calendrier' ? <Calendrier {...listes} /> : ecran === 'recettes' ? <Recettes {...listes} />
           : ecran === 'reglages' ? <Reglages onDeconnexion={() => { garderCode(''); setCode(''); }} />
-          : <Accueil etat={etat} erreur={erreurEtat} recharger={() => charger()} b={b} aller={aller} oublier={oublier} nouveau={() => { oublier(); maj({}); aller('saisie'); }} />}
+          : <Accueil {...listes} erreur={erreurEtat} recharger={() => charger()} b={b} ed={ed} aller={aller} oublier={oublier} oublierEdition={oublierEdition}
+              reprendre={() => { setMode('nouveau'); aller(b.image ? 'apercu' : 'traitement'); }}
+              reprendreEdition={() => { setMode('edition'); aller('apercu'); }}
+              nouveau={() => { setMode('nouveau'); oublier(); majNouveau({}); aller('saisie'); }} />}
         <Onglets ecran={ecran} aller={aller} />
       </div>
     );
@@ -181,7 +214,7 @@ function Connexion({ onOk }) {
 }
 
 /* ── Accueil ──────────────────────────────────────────────────────────── */
-function Accueil({ etat, erreur, recharger, b, aller, nouveau, oublier }) {
+function Accueil({ etat, erreur, recharger, b, ed, aller, nouveau, oublier, oublierEdition, reprendre, reprendreEdition, ouvrir, ouverture }) {
   const auj = today();
   const enLigne = etat?.filter(r => !r.added || r.added <= auj).length;
   const aVenir = useMemo(() => (etat || []).filter(r => r.added > auj).sort((x, y) => x.added.localeCompare(y.added)), [etat, auj]);
@@ -194,20 +227,29 @@ function Accueil({ etat, erreur, recharger, b, aller, nouveau, oublier }) {
       </button>
       {b?.recette && (
         <div className="brouillon">
-          <button type="button" className="ligne-btn" onClick={() => aller(b.image ? 'apercu' : 'traitement')}>
+          <button type="button" className="ligne-btn" onClick={reprendre}>
             <span className="etiquette">Brouillon</span><span className="nom">{b.recette.name}</span><Ico d={I.chevron} size={18} />
           </button>
           <button type="button" className="rond petit" aria-label="Supprimer le brouillon" onClick={oublier}><Ico d={I.x} size={18} /></button>
         </div>
       )}
+      {ed?.recette && ed.modifie && (
+        <div className="brouillon">
+          <button type="button" className="ligne-btn" onClick={reprendreEdition}>
+            <span className="etiquette">Correction</span><span className="nom">{ed.recette.name}</span><Ico d={I.chevron} size={18} />
+          </button>
+          <button type="button" className="rond petit" aria-label="Abandonner la correction" onClick={oublierEdition}><Ico d={I.x} size={18} /></button>
+        </div>
+      )}
       <Erreur msg={erreur} onRetry={recharger} />
+      <Erreur msg={ouverture.err} />
       <div className="compteurs">
         <div><span className="h t28">{etat ? enLigne : '…'}</span><span className="doux">en ligne</span></div>
         <div><span className="h t28">{etat ? aVenir.length : '…'}</span><span className="doux">programmées</span></div>
       </div>
       <div className="titre-section"><h2 className="h t20">À venir</h2><span className="doux">lun · mer · ven</span></div>
       <div className="liste">
-        {aVenir.slice(0, 4).map(r => <LigneRecette key={r.id} r={r} />)}
+        {aVenir.slice(0, 4).map(r => <LigneRecette key={r.id} r={r} ouvrir={() => ouvrir(r, 'accueil')} charge={ouverture.id === r.id} />)}
         {etat && !aVenir.length && <p className="doux">Aucune recette programmée.</p>}
       </div>
       {aVenir.length > 4 && <button type="button" className="lien" onClick={() => aller('calendrier')}>Voir tout le calendrier</button>}
@@ -215,11 +257,17 @@ function Accueil({ etat, erreur, recharger, b, aller, nouveau, oublier }) {
   );
 }
 
-const LigneRecette = ({ r }) => (
-  <div className="ligne"><Vignette img={r.img} data={r.imgData} /><div className="txt"><span className="nom">{r.name}</span><span className="doux">{r.added ? jolieDate(r.added) : 'toujours'}</span></div></div>
-);
+const LigneRecette = ({ r, ouvrir, charge }) => {
+  const contenu = <><Vignette img={r.img} data={r.imgData} /><div className="txt"><span className="nom">{r.name}</span><span className="doux">{r.added ? jolieDate(r.added) : 'toujours'}</span></div></>;
+  if (!ouvrir) return <div className="ligne">{contenu}</div>;
+  return (
+    <button type="button" className="ligne" onClick={ouvrir} disabled={charge} aria-label={`Ouvrir ${r.name} pour la corriger`}>
+      {contenu}{charge ? <span className="tourne sombre" /> : <Ico d={I.chevron} size={18} color="#587062" />}
+    </button>
+  );
+};
 
-function Calendrier({ etat }) {
+function Calendrier({ etat, ouvrir, ouverture }) {
   const auj = today();
   const aVenir = (etat || []).filter(r => r.added > auj).sort((x, y) => x.added.localeCompare(y.added));
   const parMois = [];
@@ -231,26 +279,35 @@ function Calendrier({ etat }) {
   return (
     <div className="pile">
       <Entete titre="Calendrier" />
-      <p className="doux">{finPhrase(`${aVenir.length} recettes programmées${aVenir.length ? `, jusqu'au ${jolieDate(aVenir.at(-1).added)}` : ''}`)}</p>
+      <p className="doux">{finPhrase(`${aVenir.length} recettes programmées${aVenir.length ? `, jusqu'au ${jolieDate(aVenir.at(-1).added)}` : ''}`)} Touche une recette pour la corriger.</p>
+      <Erreur msg={ouverture.err} />
       {parMois.map(m => (
-        <section key={m.k} className="pile serre"><h2 className="h t20 mois">{m.l}</h2><div className="liste">{m.r.map(r => <LigneRecette key={r.id} r={r} />)}</div></section>
+        <section key={m.k} className="pile serre"><h2 className="h t20 mois">{m.l}</h2><div className="liste">{m.r.map(r => <LigneRecette key={r.id} r={r} ouvrir={() => ouvrir(r, 'calendrier')} charge={ouverture.id === r.id} />)}</div></section>
       ))}
       {!etat && <p className="doux">Chargement…</p>}
     </div>
   );
 }
 
-function Recettes({ etat }) {
+function Recettes({ etat, ouvrir, ouverture }) {
   const [q, setQ] = useState('');
-  const auj = today();
+  const [vue, setVue] = useState('enligne');
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const liste = (etat || []).filter(r => !r.added || r.added <= auj).filter(r => !q || norm(r.name).includes(norm(q)))
-    .sort((x, y) => (y.added || '').localeCompare(x.added || ''));
+  const enLigne = (etat || []).filter(estEnLigne).sort((x, y) => (y.added || '').localeCompare(x.added || ''));
+  const aVenir = (etat || []).filter(r => !estEnLigne(r)).sort((x, y) => x.added.localeCompare(y.added));
+  const liste = (vue === 'enligne' ? enLigne : aVenir).filter(r => !q || norm(r.name).includes(norm(q)));
   return (
     <div className="pile">
-      <Entete titre="Recettes en ligne" />
-      <label className="champ"><span className="sr">Rechercher</span><input type="search" placeholder="Rechercher une recette" value={q} onChange={e => setQ(e.target.value)} /></label>
-      <div className="liste">{liste.map(r => <LigneRecette key={r.id} r={r} />)}</div>
+      <Entete titre="Recettes" />
+      <div className="segment" role="tablist">
+        <button type="button" role="tab" aria-selected={vue === 'enligne'} className={vue === 'enligne' ? 'on' : ''} onClick={() => setVue('enligne')}>En ligne · {etat ? enLigne.length : '…'}</button>
+        <button type="button" role="tab" aria-selected={vue === 'avenir'} className={vue === 'avenir' ? 'on' : ''} onClick={() => setVue('avenir')}>À venir · {etat ? aVenir.length : '…'}</button>
+      </div>
+      <label className="champ fixe"><span className="sr">Rechercher</span><input type="search" placeholder="Rechercher une recette" value={q} onChange={e => setQ(e.target.value)} /></label>
+      <small className="doux">Touche une recette pour la relire et la corriger.</small>
+      <Erreur msg={ouverture.err} />
+      <div className="liste">{liste.map(r => <LigneRecette key={r.id} r={r} ouvrir={() => ouvrir(r, 'recettes')} charge={ouverture.id === r.id} />)}</div>
+      {etat && !liste.length && <p className="doux">Aucune recette.</p>}
     </div>
   );
 }
@@ -383,29 +440,42 @@ function Traitement({ b, maj, aller }) {
 }
 
 /* ── Aperçu : la recette comme dans Zéro Chichi ───────────────────────── */
-function Apercu({ b, maj, aller }) {
+function Apercu({ b, maj, aller, onCorrigee }) {
   const r = b.recette;
   const [illusEnCours, setIllusEnCours] = useState(false);
+  const [envoi, setEnvoi] = useState(false);
   const [err, setErr] = useState('');
   if (!r) return <div className="ecran"><div className="pile"><Entete titre="Aperçu" retour={() => aller('accueil')} /><p>Pas de recette en cours.</p></div></div>;
   const m = macros(r);
   const saisons = seasonsOf(r);
   const autre = async () => {
     setIllusEnCours(true); setErr('');
-    try { const essai = (b.essaiIllus || 0) + 1; maj({ image: await fabriquerImage(r, essai), essaiIllus: essai }); } catch (e) { setErr(e.message); }
+    try { const essai = (b.essaiIllus || 0) + 1; maj({ image: await fabriquerImage(r, essai), essaiIllus: essai, modifie: true }); } catch (e) { setErr(e.message); }
     setIllusEnCours(false);
   };
+  // Correction d'une recette déjà en ligne : mise à jour directe, la date ne change pas.
+  const mettreAJour = async () => {
+    setEnvoi(true); setErr('');
+    try { onCorrigee(await api.corriger({ recette: r, image: b.image ? sansEntete(b.image) : undefined })); } catch (e) { setErr(e.message); setEnvoi(false); }
+  };
+  const image = b.image || (b.edition ? ILLUS + (r.img || '_defaut.webp') : null);
   return (
     <div className="ecran">
       <div className="defile apercu">
-        <div className="illus" style={{ backgroundImage: b.image ? `url("${b.image}")` : undefined }}>
-          <button type="button" className="rond flottant gauche" aria-label="Retour à l'accueil" onClick={() => aller('accueil')}><Ico d={I.back} /></button>
-          <span className="badge">Aperçu</span>
+        <div className="illus" style={{ backgroundImage: image ? `url("${image}")` : undefined }}>
+          <button type="button" className="rond flottant gauche" aria-label="Retour" onClick={() => aller(b.edition ? b.retour || 'recettes' : 'accueil')}><Ico d={I.back} /></button>
+          <span className="badge">{b.edition ? (b.enLigne ? 'En ligne' : 'Programmée') : 'Aperçu'}</span>
           <button type="button" className="bouton petit clair flottant bas" disabled={illusEnCours} onClick={autre}>
             {illusEnCours ? <span className="tourne sombre" /> : <Ico d={I.redo} size={18} />}{illusEnCours ? 'Nouvelle image…' : 'Autre illustration'}</button>
         </div>
         <div className="pile corps">
-          <Erreur msg={err} onRetry={autre} />
+          <Erreur msg={err} />
+          {b.edition && (
+            <div className="remarque">
+              {b.enLigne ? 'Recette déjà en ligne. ' : finPhrase(`Programmée le ${jolieDate(b.dateOrig)}`) + ' '}
+              {b.modifie ? 'Corrections pas encore envoyées.' : 'Touche « Modifier » pour la corriger.'}
+            </div>
+          )}
           {b.remarques && <div className="remarque"><span className="gras">Note de Claude : </span>{b.remarques}</div>}
           <h1 className="h t30">{r.name}</h1>
           <div className="tags">
@@ -427,7 +497,10 @@ function Apercu({ b, maj, aller }) {
       </div>
       <Barre>
         <button type="button" className="bouton clair" onClick={() => aller('modifier')}><Ico d={I.pen} size={18} />Modifier</button>
-        <button type="button" className="bouton" disabled={!b.image} onClick={() => aller('publication')}>Programmer</button>
+        {!b.edition ? <button type="button" className="bouton" disabled={!b.image} onClick={() => aller('publication')}>Programmer</button>
+          : b.enLigne ? <button type="button" className="bouton" disabled={!b.modifie || envoi || illusEnCours} onClick={mettreAJour}>
+              {envoi ? 'Envoi…' : <><Ico d={I.upload} size={18} />Envoyer</>}</button>
+          : <button type="button" className="bouton" disabled={illusEnCours} onClick={() => aller('publication')}>Valider</button>}
       </Barre>
     </div>
   );
@@ -442,11 +515,13 @@ function Modifier({ b, maj, aller }) {
   }));
   const set = k => e => setF({ ...f, [k]: e.target.value });
   const enregistrer = () => {
-    const ing = f.ing.split('\n').map(l => l.trim()).filter(Boolean).map(l => parseIngredient(l)).filter(Boolean);
+    // Ligne non touchée : l'ingrédient d'origine est gardé tel quel (la relecture du texte peut l'arrondir).
+    const avant = new Map(r.ing.map(i => [ingredientToLine(i).trim(), i]));
+    const ing = f.ing.split('\n').map(l => l.trim()).filter(Boolean).map(l => avant.get(l) || parseIngredient(l)).filter(Boolean);
     const steps = f.steps.split('\n').map(l => l.trim()).filter(Boolean);
     const n = { ...r, name: f.name.trim() || r.name, cats: f.cats.length ? f.cats : r.cats, t: Math.max(1, +f.t || r.t), p: Math.max(1, +f.p || r.p), ing, steps };
     if (f.tip.trim()) n.tip = f.tip.trim(); else delete n.tip;
-    maj({ recette: n });
+    maj({ recette: n, modifie: true });
     aller('apercu');
   };
   return (
@@ -473,15 +548,15 @@ function Modifier({ b, maj, aller }) {
 }
 
 /* ── Publication ──────────────────────────────────────────────────────── */
-function Publication({ b, maj, aller, etat, onPubliee }) {
+function Publication({ b, maj, aller, etat, onPubliee, onCorrigee }) {
   const r = b.recette;
   const creneau = useMemo(() => prochainCreneau(etat || []), [etat]);
   const saisons = seasonsOf(r);
   const [enCours, setEnCours] = useState(false);
   const [err, setErr] = useState('');
   const auj = today();
-  const date = b.quand === 'maintenant' ? auj : b.quand === 'date' ? b.date : creneau;
-  const memeJour = b.quand === 'date' && b.date ? (etat || []).filter(x => x.added === b.date) : [];
+  const date = b.quand === 'maintenant' ? auj : b.quand === 'date' ? b.date : b.quand === 'garder' ? b.dateOrig : creneau;
+  const memeJour = b.quand === 'date' && b.date ? (etat || []).filter(x => x.added === b.date && x.id !== r.id) : [];
   const Option = ({ v, titre, sous, children }) => (
     <div className={'option' + (b.quand === v ? ' on' : '')}>
       <button type="button" role="radio" aria-checked={b.quand === v} onClick={() => maj({ quand: v })}>
@@ -492,6 +567,10 @@ function Publication({ b, maj, aller, etat, onPubliee }) {
   const publier = async () => {
     setEnCours(true); setErr('');
     try {
+      if (b.edition) {
+        onCorrigee(await api.corriger({ recette: { ...r, added: date }, image: b.image ? sansEntete(b.image) : undefined }));
+        return;
+      }
       const res = await api.publier({ recette: { ...r, added: date }, image: sansEntete(b.image) });
       onPubliee({ id: res.id, name: r.name, cats: r.cats, added: res.added, img: res.id + '.webp', imgData: b.image });
     } catch (e) { setErr(e.message); }
@@ -501,10 +580,12 @@ function Publication({ b, maj, aller, etat, onPubliee }) {
     <div className="ecran">
       <div className="pile defile">
         <Entete titre="Quand la publier ?" retour={() => aller('apercu')} />
-        <div className="ligne"><span className="vignette" style={{ backgroundImage: `url("${b.image}")` }} />
-          <div className="txt"><span className="h t18">{r.name}</span><span className="doux">{r.cats.join(', ')} · illustration ✓ · macros ✓</span></div></div>
+        <div className="ligne"><span className="vignette" style={{ backgroundImage: `url("${b.image || ILLUS + (r.img || '_defaut.webp')}")` }} />
+          <div className="txt"><span className="h t18">{r.name}</span><span className="doux">{r.cats.join(', ')} · {b.edition ? 'corrections prêtes' : 'illustration ✓ · macros ✓'}</span></div></div>
         <div className="pile serre" role="radiogroup" aria-label="Date de publication">
-          <Option v="creneau" titre="Prochain créneau libre" sous={`${jolieDate(creneau)} · après les recettes déjà programmées`} />
+          {b.edition
+            ? <Option v="garder" titre="Garder la date prévue" sous={jolieDate(b.dateOrig)} />
+            : <Option v="creneau" titre="Prochain créneau libre" sous={`${jolieDate(creneau)} · après les recettes déjà programmées`} />}
           <Option v="date" titre="Choisir une date" sous={saisons.length ? `Saison conseillée : ${saisons.map(s => SEASON_LABEL[s].toLowerCase()).join(' ou ')}` : 'Recette de toute saison'}>
             <label className="champ dedans"><span className="sr">Date</span><input type="date" min={auj} value={b.date} onChange={e => maj({ date: e.target.value })} /></label>
             {memeJour.length > 0 && <small className="doux dedans">Ce jour-là paraît déjà : {memeJour.map(x => x.name).join(', ')}. Les deux paraîtront ensemble.</small>}
@@ -514,7 +595,7 @@ function Publication({ b, maj, aller, etat, onPubliee }) {
         <p className="doux">Le jour venu, la recette apparaît seule dans Zéro Chichi, avec la pastille « nouveau ». Rien d'autre à faire.</p>
         <Erreur msg={err} onRetry={publier} />
       </div>
-      <Barre><button type="button" className="bouton" disabled={enCours || !date} onClick={publier}>{enCours ? 'Envoi…' : 'Publier'}</button></Barre>
+      <Barre><button type="button" className="bouton" disabled={enCours || !date} onClick={publier}>{enCours ? 'Envoi…' : b.edition ? 'Enregistrer' : 'Publier'}</button></Barre>
     </div>
   );
 }
@@ -525,10 +606,14 @@ function Fait({ r, aller }) {
     <div className="ecran">
       <div className="pile defile fait">
         <span className="puce ok grande"><Ico d={I.check} size={40} sw={3} color="#FBF6EA" /></span>
-        <h1 className="h t30 centre">C'est envoyé !</h1>
-        {r && <p className="centre"><strong>{r.name}</strong> {r.added <= auj ? 'sera visible dans Zéro Chichi d\'ici 1 à 2 minutes.' : finPhrase(`paraîtra le ${jolieDate(r.added)}`)}</p>}
+        <h1 className="h t30 centre">{r?.corrigee ? 'C\'est corrigé !' : 'C\'est envoyé !'}</h1>
+        {r && <p className="centre"><strong>{r.name}</strong> {!r.added || r.added <= auj
+          ? (r.corrigee ? 'sera à jour dans Zéro Chichi d\'ici 1 à 2 minutes.' : 'sera visible dans Zéro Chichi d\'ici 1 à 2 minutes.')
+          : finPhrase(`paraîtra le ${jolieDate(r.added)}${r.corrigee ? ', avec tes corrections' : ''}`)}</p>}
       </div>
-      <Barre><button type="button" className="bouton clair" onClick={() => aller('accueil')}>Accueil</button><button type="button" className="bouton" onClick={() => aller('saisie')}>Une autre</button></Barre>
+      <Barre><button type="button" className="bouton clair" onClick={() => aller('accueil')}>Accueil</button>
+        {r?.corrigee ? <button type="button" className="bouton" onClick={() => aller('recettes')}>Recettes</button>
+          : <button type="button" className="bouton" onClick={() => aller('saisie')}>Une autre</button>}</Barre>
     </div>
   );
 }
