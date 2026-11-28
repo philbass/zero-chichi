@@ -52,6 +52,15 @@ const demo = {
     return { type: 'image/webp', data, demo: true };
   },
   async publier({ recette }) { await pause(1200); return { id: recette.id, added: recette.added, commit: 'demo' }; },
+  async recette(id) {
+    await pause(500);
+    const { RECIPES } = await import('../src/data.js');
+    const r = RECIPES.find(x => x.id === id);
+    if (r) return { recette: JSON.parse(JSON.stringify(r)) };
+    const e = (await demo.etat()).recettes.find(x => x.id === id);
+    return { recette: { ...DEMO_RECETTE, id, name: e?.name || DEMO_RECETTE.name, added: e?.added, img: e?.img } };
+  },
+  async corriger({ recette, image }) { await pause(1200); return { id: recette.id, added: recette.added, img: image ? recette.id + '-demo.webp' : recette.img, commit: 'demo' }; },
 };
 
 export const api = DEMO ? demo : {
@@ -59,4 +68,6 @@ export const api = DEMO ? demo : {
   former: body => appel('/former', body),
   illustrer: body => appel('/illustrer', body),
   publier: body => appel('/publier', body),
+  recette: id => appel('/recette?id=' + encodeURIComponent(id)),
+  corriger: body => appel('/corriger', body),
 };

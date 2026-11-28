@@ -5,6 +5,9 @@
 //   POST /former      { texte, photos: [{ type, data }], note }  → { recette }   mise en forme par Claude
 //   POST /illustrer   { prompt }  → { type, data }   image brute de Gemini (le détourage se fait dans l'app)
 //   POST /publier     { recette, image }  → { id, added, commit }   ajoute la recette et son image sur GitHub
+//   GET  /recette?id= → { recette }   recette complète, pour la corriger
+//   POST /corriger    { recette, image? }  → { id, added, img, commit }   remplace la recette (même identifiant) ;
+//                     image facultative : nouvelle illustration, enregistrée sous un nouveau nom
 //
 // Secrets : ADMIN_CODE, ANTHROPIC_API_KEY, GEMINI_API_KEY, GITHUB_TOKEN (accès « Contents » en écriture au dépôt).
 
@@ -73,9 +76,60 @@ function recettesDe(texte) {
     return m ? [...m[1].matchAll(/(["'])(.*?)\1/g)].map(x => x[2]) : [];
   };
   return texte.slice(debut, fin).split('\n')
-    .filter(l => /^\s*\{/.test(l))
+    .filter(l => /^\s*,?\s*\{/.test(l))
     .map(l => ({ id: champ(l, 'id'), name: champ(l, 'name'), added: champ(l, 'added'), img: champ(l, 'img'), cats: cats(l), ligne: l.trim() }))
     .filter(r => r.id);
+}
+
+/**
+ * Lit un objet écrit en JavaScript (clés sans guillemets, chaînes entre '…' ou "…") sans l'exécuter.
+ * Les anciennes lignes de src/data.js sont écrites ainsi, les plus récentes en JSON.
+ */
+function lireObjet(src) {
+  let i = 0;
+  const err = () => { throw new Oups('Ligne de recette illisible dans src/data.js.', 500); };
+  const blanc = () => { while (i < src.length && /\s/.test(src[i])) i++; };
+  const chaine = () => {
+    const q = src[i++]; let out = '';
+    while (i < src.length && src[i] !== q) {
+      if (src[i] === '\\') {
+        const c = src[++i];
+        if (c === 'u') { out += String.fromCharCode(parseInt(src.slice(i + 1, i + 5), 16)); i += 4; }
+        else out += { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f' }[c] ?? c;
+        i++;
+      } else out += src[i++];
+    }
+    if (src[i] !== q) err();
+    i++; return out;
+  };
+  const valeur = () => {
+    blanc();
+    const c = src[i];
+    if (c === '{' || c === '[') {
+      const objet = c === '{', fin = objet ? '}' : ']', out = objet ? {} : [];
+      i++;
+      for (;;) {
+        blanc();
+        if (src[i] === fin) { i++; return out; }
+        if (objet) {
+          let k;
+          if (src[i] === '"' || src[i] === "'") k = chaine();
+          else { const m = /^[A-Za-z_$][\w$]*/.exec(src.slice(i)); if (!m) err(); k = m[0]; i += k.length; }
+          blanc(); if (src[i++] !== ':') err();
+          out[k] = valeur();
+        } else out.push(valeur());
+        blanc();
+        if (src[i] === ',') i++; else if (src[i] !== fin) err();
+      }
+    }
+    if (c === '"' || c === "'") return chaine();
+    const m = /^(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?|null|true|false)/i.exec(src.slice(i));
+    if (!m) err();
+    i += m[0].length;
+    return m[0] === 'null' ? null : m[0] === 'true' ? true : m[0] === 'false' ? false : +m[0];
+  };
+  blanc(); if (src[i] === ',') i++; // ligne qui commence par une virgule
+  return valeur();
 }
 
 /* ── Claude : mise en forme ───────────────────────────────────────────── */
@@ -270,6 +324,61 @@ async function publier(env, { recette, image }, essai = 1) {
   return { id, added: r.added, commit: c.sha };
 }
 
+/** Remplace une recette existante (même identifiant, pour ne pas casser les liens partagés). */
+async function corriger(env, { recette, image }, essai = 1) {
+  if (!recette?.id || !recette?.name || !recette?.ing?.length || !recette?.steps?.length) throw new Oups('Recette incomplète.', 400);
+  if (recette.added && !/^\d{4}-\d{2}-\d{2}$/.test(recette.added)) throw new Oups('Date de publication illisible.', 400);
+  const ref = await gh(env, `git/ref/heads/${env.BRANCH}`);
+  const base = ref.object.sha;
+  const commitBase = await gh(env, `git/commits/${base}`);
+  const { texte } = await lireData(env, base);
+  const existantes = recettesDe(texte);
+  const ancienne = existantes.find(x => x.id === recette.id);
+  if (!ancienne) throw new Oups('Cette recette n\'existe plus dans Zéro Chichi.', 404);
+
+  const r = { ...lireObjet(ancienne.ligne), ...recette };
+  for (const k of ['tip', 'wait', 'yield', 'parts']) if (!(k in recette)) delete r[k];
+  const tree = [];
+  if (image) {
+    // Nouveau nom : le téléphone ne garde pas l'ancienne image en mémoire.
+    r.img = `${r.id}-${Date.now().toString(36)}.webp`;
+    const blob = await gh(env, 'git/blobs', { method: 'POST', body: JSON.stringify({ content: image, encoding: 'base64' }) });
+    tree.push({ path: `public/assets/illus/${r.img}`, mode: '100644', type: 'blob', sha: blob.sha });
+    // L'ancienne image part, sauf si une autre recette s'en sert.
+    const vieille = ancienne.img;
+    if (vieille && vieille !== '_defaut.webp' && !existantes.some(x => x.id !== r.id && x.img === vieille)) {
+      try {
+        await gh(env, `contents/public/assets/illus/${encodeURIComponent(vieille)}?ref=${base}`);
+        tree.push({ path: `public/assets/illus/${vieille}`, mode: '100644', type: 'blob', sha: null });
+      } catch { /* déjà absente */ }
+    }
+  }
+  const cles = [...CHAMPS, ...Object.keys(r).filter(k => !CHAMPS.includes(k))];
+  const propre = Object.fromEntries(cles.filter(k => r[k] !== undefined && r[k] !== '' && r[k] !== null).map(k => [k, r[k]]));
+
+  const debut = texte.indexOf('ALL_RECIPES'), fin = texte.indexOf('\n];', debut);
+  const lignes = texte.slice(debut, fin).split('\n');
+  const n = lignes.findIndex(l => l.trim() === ancienne.ligne);
+  if (n < 0) throw new Oups('Recette introuvable dans src/data.js.', 500);
+  const retrait = lignes[n].match(/^\s*,?\s*/)[0], virgule = /,\s*$/.test(lignes[n]) ? ',' : '';
+  lignes[n] = retrait + JSON.stringify(propre) + virgule;
+  const nouveau = texte.slice(0, debut) + lignes.join('\n') + texte.slice(fin);
+  if (nouveau === texte && !image) return { id: r.id, added: r.added, img: r.img, commit: base, inchangee: true };
+
+  tree.unshift({ path: DATA, mode: '100644', type: 'blob', content: nouveau });
+  const t = await gh(env, 'git/trees', { method: 'POST', body: JSON.stringify({ base_tree: commitBase.tree.sha, tree }) });
+  const c = await gh(env, 'git/commits', { method: 'POST', body: JSON.stringify({
+    message: `Correction : ${r.name}${r.added ? ` (${r.added})` : ''}, depuis Zéro Chichi Admin`, tree: t.sha, parents: [base],
+  }) });
+  try {
+    await gh(env, `git/refs/heads/${env.BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha, force: false }) });
+  } catch (e) {
+    if (e.gh === 422 && essai < 3) return corriger(env, { recette, image }, essai + 1);
+    throw e;
+  }
+  return { id: r.id, added: r.added, img: r.img, commit: c.sha };
+}
+
 /* ── Routage ──────────────────────────────────────────────────────────── */
 export default {
   async fetch(req, env) {
@@ -281,6 +390,13 @@ export default {
         const { texte } = await lireData(env);
         return json(req, { recettes: recettesDe(texte).map(r => { const { ligne: _L, ...reste } = r; return reste; }) });
       }
+      if (req.method === 'GET' && pathname === '/recette') {
+        const id = new URL(req.url).searchParams.get('id');
+        const { texte } = await lireData(env);
+        const r = recettesDe(texte).find(x => x.id === id);
+        if (!r) throw new Oups('Recette introuvable.', 404);
+        return json(req, { recette: lireObjet(r.ligne) });
+      }
       if (req.method !== 'POST') throw new Oups('Introuvable.', 404);
       const body = await req.json().catch(() => { throw new Oups('Requête illisible.', 400); });
       if (pathname === '/former') {
@@ -289,6 +405,7 @@ export default {
       }
       if (pathname === '/illustrer') return json(req, await illustrer(env, body));
       if (pathname === '/publier') return json(req, await publier(env, body));
+      if (pathname === '/corriger') return json(req, await corriger(env, body));
       throw new Oups('Introuvable.', 404);
     } catch (e) {
       return json(req, { erreur: e.message || 'Erreur inattendue.' }, e.status || 500);

@@ -33,7 +33,7 @@ aperçu (modifier, « Autre illustration ») → date → **publication**.
 | `admin/illus.js` | Prompt d'illustration : le même que `scripts/illustrer.mjs` (style, mise en scène selon la catégorie). |
 | `admin/admin.css` | Styles, mêmes couleurs et polices que Zéro Chichi. |
 | `admin/public/` | Icônes, manifeste, service worker (ne garde jamais les réponses du relais). |
-| `worker-admin/src/index.js` | Relais : `GET /etat`, `POST /former` (Claude), `POST /illustrer` (Gemini), `POST /publier` (GitHub). |
+| `worker-admin/src/index.js` | Relais : `GET /etat`, `GET /recette?id=`, `POST /former` (Claude), `POST /illustrer` (Gemini), `POST /publier`, `POST /corriger` (GitHub). |
 | `worker-admin/wrangler.toml` | Nom `zc-admin`, modèles (`CLAUDE_MODEL`, `GEMINI_MODEL`), dossier de l'app (`../dist-admin`). |
 | `vite.admin.config.js` | Build de l'app → `dist-admin/`. |
 | `.github/workflows/admin.yml` | À chaque envoi sur `main` qui touche l'admin : build de l'app + mise en ligne du relais avec les secrets. |
@@ -48,6 +48,21 @@ Code partagé avec Zéro Chichi (une modification là-bas touche aussi l'admin) 
   C'est l'aperçu dans l'app qui vaut validation. La date `added` fait le reste (date future = programmée).
 - Identifiant déjà pris → `-2`, `-3`… Si `main` a bougé pendant l'envoi, le relais recommence (3 essais).
 - « Prochain créneau libre » = premier lundi, mercredi ou vendredi libre après la dernière recette programmée.
+
+## Corriger une recette existante (nov. 2026)
+
+- Onglet **Recettes** (« En ligne » / « À venir »), Calendrier et « À venir » de l'accueil : toucher une
+  recette l'ouvre (`GET /recette`, ligne de `src/data.js` lue sans l'exécuter par `lireObjet()` : les
+  anciennes lignes sont écrites en JavaScript, clés sans guillemets, `'…'`).
+- Brouillon de correction à part (`localStorage` `zca:edition`), pour ne pas écraser une nouvelle recette en cours.
+- **En ligne** : « Envoyer » met à jour directement, même date. **Programmée** : « Valider » → garder la
+  date, en choisir une autre ou tout de suite.
+- `POST /corriger` remplace la ligne sur place (même identifiant : liens et favoris conservés), en JSON,
+  champs inconnus gardés. Nouvelle illustration → nouveau nom `<id>-<horodatage>.webp` (pas de vieille
+  image en cache sur les téléphones), l'ancienne est supprimée si aucune autre recette ne s'en sert.
+  Commit direct sur `main` « Correction : … depuis Zéro Chichi Admin ».
+- Écran Modifier : un ingrédient dont la ligne n'a pas été touchée est gardé tel quel (la relecture du
+  texte arrondit certains cas : « 6 à 8 gousses », ¼…).
 
 ## Claude (mise en forme)
 
