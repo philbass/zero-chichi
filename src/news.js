@@ -2,6 +2,20 @@
 // Les nouvelles recettes sont retrouvées automatiquement grâce à leur date d'ajout (champ `added`).
 export const NEWS = [
   {
+    id: '2026-11-29-adresse',
+    date: '2026-11-29',
+    title: 'Une nouvelle adresse : zero-chichi.com',
+    groups: [
+      {
+        name: 'Nouveau',
+        items: [
+          { icon: 'link', title: 'zero-chichi.com', text: 'Zéro Chichi a maintenant sa propre adresse, plus courte et plus facile à donner. Les liens de recette et le QR code de partage l\'utilisent déjà.' },
+          { icon: 'send', title: 'Tu changes d\'adresse ? Emporte tes recettes perso', text: 'Si tu utilisais l\'ancienne adresse, sauvegarde tes recettes perso (en bas de la page Catégories), puis ouvre le fichier avec « Restaurer » sur zero-chichi.com.' },
+        ],
+      },
+    ],
+  },
+  {
     id: '2026-11-20-liens',
     date: '2026-11-20',
     title: 'Des liens de recette courts',

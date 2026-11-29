@@ -1,7 +1,7 @@
 // Statistiques anonymes avec GoatCounter (sans cookie, sans suivi) : https://zerochichi.goatcounter.com
 // Seulement sur le site en ligne, pas en développement ni dans les aperçus.
 const ENDPOINT = 'https://zerochichi.goatcounter.com/count';
-const LIVE = location.hostname === 'philbass.github.io';
+const LIVE = ['zero-chichi.com', 'www.zero-chichi.com'].includes(location.hostname);
 const FLAG = 'zc-stats-installee';
 
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;

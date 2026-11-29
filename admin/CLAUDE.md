@@ -5,6 +5,8 @@ Les règles du fichier `CLAUDE.md` à la racine s'appliquent aussi ici (françai
 branche + Pull Request, rien sur `main` sans l'accord d'Eric). Ce fichier ajoute ce qui est propre à l'admin.
 
 - Adresse : **https://zc-admin.philbass.workers.dev/** — démonstration sans clé ni envoi : `…/?demo`
+- Le relais n'accepte que les appels venant de `https://zero-chichi.com` (et du poste de développement) ;
+  les illustrations affichées viennent de `https://zero-chichi.com/` (`SITE` dans `admin/api.js`).
 - Icône : fond vert profond, casserole orange, bandeau orange « ADMIN » (`admin/public/icon-*.png`)
 
 ## Règles propres à l'admin
@@ -36,7 +38,7 @@ aperçu (modifier, « Autre illustration ») → date → **publication**.
 | `worker-admin/src/index.js` | Relais : `GET /etat`, `GET /recette?id=`, `POST /former` (Claude), `POST /illustrer` (Gemini), `POST /publier`, `POST /corriger` (GitHub). |
 | `worker-admin/wrangler.toml` | Nom `zc-admin`, modèles (`CLAUDE_MODEL`, `GEMINI_MODEL`), dossier de l'app (`../dist-admin`). |
 | `vite.admin.config.js` | Build de l'app → `dist-admin/`. |
-| `.github/workflows/admin.yml` | À chaque envoi sur `main` qui touche l'admin : build de l'app + mise en ligne du relais avec les secrets. |
+| `.github/workflows/admin.yml` | À chaque envoi sur `main` qui touche l'admin : build de l'app + mise en ligne du relais avec les secrets. **Désactivé par Eric le 28 nov. 2026** (blocage GitHub) ; l'admin est alors mis en ligne depuis son PC (`deployer-admin.bat`). Peut être réactivé : `main` contient la même version. |
 
 Code partagé avec Zéro Chichi (une modification là-bas touche aussi l'admin) : `src/imageTools.js`
 (détourage), `src/nutrition.js` (macros), `src/season.js`, `src/lib.js`, `scripts/illustrations/`.

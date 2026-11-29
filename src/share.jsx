@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import qrcode from 'qrcode-generator';
 
-export const APP_URL = 'https://philbass.github.io/zero-chichi/';
-export const APP_URL_SHORT = 'philbass.github.io/zero-chichi';
+export const APP_URL = 'https://zero-chichi.com/';
+export const APP_URL_SHORT = 'zero-chichi.com';
 
 /** Lien direct vers une recette du livre (une recette perso n'existe que sur l'appareil qui l'a ajoutée). */
 // Recette du catalogue : page à son nom (dist/r/<id>/, voir pages-recettes.mjs), avec aperçu illustré.

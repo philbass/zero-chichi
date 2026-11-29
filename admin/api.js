@@ -2,7 +2,7 @@
 // L'app est servie par le relais lui-même : même adresse. En développement local, on vise le relais en ligne.
 export const RELAIS = location.hostname.endsWith('workers.dev') ? '' : 'https://zc-admin.philbass.workers.dev';
 // Illustrations publiées : celles du site de Zéro Chichi.
-export const SITE = 'https://philbass.github.io/zero-chichi/';
+export const SITE = 'https://zero-chichi.com/';
 const CLE_CODE = 'zca:code';
 export const DEMO = new URLSearchParams(location.search).has('demo');
 

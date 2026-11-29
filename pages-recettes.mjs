@@ -1,12 +1,12 @@
 // Après le build : une petite page par recette publiée (dist/r/<id>/), pour des liens lisibles
-// (philbass.github.io/zero-chichi/r/crepes) et un aperçu avec l'illustration dans WhatsApp, SMS, mail…
+// (zero-chichi.com/r/crepes) et un aperçu avec l'illustration dans WhatsApp, SMS, mail…
 // La page ouvre aussitôt la recette dans l'app (#recette=<id>).
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { RECIPES } from './src/data.js';
 
-const APP = 'https://philbass.github.io/zero-chichi/';
+const APP = 'https://zero-chichi.com/';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const duree = m => (m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''));
 

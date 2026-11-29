@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build && node pages-recettes.mjs && node precache.mjs",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "npm run build && npx wrangler@4 pages deploy dist --project-name zero-chichi-app",
+    "deploy:admin": "vite build -c vite.admin.config.js && cd worker-admin && npx wrangler@4 deploy"
   },
   "dependencies": {
     "qrcode-generator": "^1.4.4",

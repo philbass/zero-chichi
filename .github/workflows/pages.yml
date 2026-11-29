@@ -1,5 +1,9 @@
-# Publie l'app sur GitHub Pages à chaque envoi sur la branche main.
-name: Publier sur GitHub Pages
+# Publie Zéro Chichi à chaque envoi sur la branche main (dont les recettes ajoutées ou corrigées depuis l'admin) :
+#  1. sur Cloudflare Pages (projet zero-chichi-app) → https://zero-chichi.com/  (adresse principale)
+#  2. sur GitHub Pages → https://philbass.github.io/zero-chichi/  (ancienne adresse, gardée pour les téléphones
+#     qui ont installé l'app depuis là)
+# Secrets nécessaires : CLOUDFLARE_API_TOKEN (avec le droit « Cloudflare Pages : Edit ») et CLOUDFLARE_ACCOUNT_ID.
+name: Publier Zéro Chichi
 on:
   push:
     branches: [main]
@@ -22,11 +26,47 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-  deploy:
+
+  cloudflare:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+      # La branche « de production » du projet Cloudflare (celle qui sert zero-chichi.com) est lue
+      # dans Cloudflare, pour ne jamais publier par erreur une simple version d'essai.
+      - name: Branche de production Cloudflare
+        id: prod
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          rep=$(curl -s -H "Authorization: Bearer $TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/pages/projects/zero-chichi-app")
+          branche=$(echo "$rep" | jq -r '.result.production_branch // empty')
+          if [ -z "$branche" ]; then
+            echo "::error::Projet Cloudflare zero-chichi-app illisible. Le jeton CLOUDFLARE_API_TOKEN a-t-il le droit « Cloudflare Pages : Edit » ?"
+            echo "$rep" | jq -c '.errors' || true
+            exit 1
+          fi
+          echo "branche=$branche" >> "$GITHUB_OUTPUT"
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name zero-chichi-app --branch ${{ steps.prod.outputs.branche }} --commit-dirty=true
+
+  github-pages:
     needs: build
     runs-on: ubuntu-latest
     environment:

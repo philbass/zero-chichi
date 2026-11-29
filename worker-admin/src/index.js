@@ -11,7 +11,7 @@
 //
 // Secrets : ADMIN_CODE, ANTHROPIC_API_KEY, GEMINI_API_KEY, GITHUB_TOKEN (accès « Contents » en écriture au dépôt).
 
-const ORIGINS = ['https://philbass.github.io', 'http://localhost:5173', 'http://localhost:4173'];
+const ORIGINS = ['https://zero-chichi.com', 'http://localhost:5173', 'http://localhost:4173'];
 const CATS = ['Entrées', 'Soupe', 'Plats', 'Viandes', 'Accompagnement', 'Pâtes', 'Tartes salées', 'Desserts', 'Cakes', 'Pain', 'Sauces', 'Apéro'];
 const DATA = 'src/data.js';
 
