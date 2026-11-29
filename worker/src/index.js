@@ -1,8 +1,8 @@
 // Liens courts Zéro Chichi.
 // POST /            { code }  → { url }   enregistre une recette perso partagée (code « #partage=… » de l'app)
 // GET  /<id>                  → page qui ouvre l'app avec la recette (et aperçu pour WhatsApp, SMS…)
-const APP = 'https://philbass.github.io/zero-chichi/';
-const ORIGINS = ['https://philbass.github.io', 'http://localhost:5173', 'http://localhost:4173'];
+const APP = 'https://zero-chichi.com/';
+const ORIGINS = ['https://zero-chichi.com', 'https://www.zero-chichi.com', 'https://zero-chichi-app.pages.dev', 'http://localhost:5173', 'http://localhost:4173'];
 const KEEP = 365 * 24 * 3600; // un an
 const MAX_CODE = 12000;
 const ID = /^[0-9A-Za-z]{7}$/;

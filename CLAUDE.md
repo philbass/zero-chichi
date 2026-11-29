@@ -1,7 +1,9 @@
 # CLAUDE.md — Zéro Chichi
 
-Appli de recettes courtes et simples, en français. PWA installable (téléphone, tablette), en ligne sur
-GitHub Pages : https://philbass.github.io/zero-chichi/
+Appli de recettes courtes et simples, en français. PWA installable (téléphone, tablette).
+Adresse principale : **https://zero-chichi.com/** (Cloudflare Pages, projet `zero-chichi-app`, depuis le 28 nov. 2026,
+après le blocage temporaire du compte GitHub). L'ancienne adresse https://philbass.github.io/zero-chichi/ reste
+publiée en parallèle pour les téléphones qui ont installé l'app depuis là.
 
 Le propriétaire (Eric) n'est pas développeur : réponds-lui en français, simplement, sans jargon.
 
@@ -44,7 +46,7 @@ en plus de React : `qrcode-generator`. `vite.config.js` utilise `base: './'` (ch
 | `src/onboarding.jsx` | Visite guidée vidéo au format « Stories », affichée au premier lancement |
 | `src/speech.js` | Lecture à voix haute (voix française de France par défaut) |
 | `src/timers.jsx`, `share.jsx`, `shareCard.js`, `print.jsx`, `nutrition.js`, `pull.jsx` | Minuteurs, partage (lien + QR code), impression A4, macros, tirer pour actualiser |
-| `src/stats.js` | Statistiques GoatCounter (`zerochichi`), actives seulement sur `philbass.github.io` |
+| `src/stats.js` | Statistiques GoatCounter (`zerochichi`), actives seulement sur `zero-chichi.com` |
 | `src/imageTools.js` | Détourage des illustrations (partagé avec le script d'illustration) |
 | `public/sw.js` | Service worker hors ligne (cache `zero-chichi-vN`) |
 | `src/shortLink.js` + `worker/` | Liens courts des recettes perso : service Cloudflare `lien.philbass.workers.dev` (KV `PARTAGES`, recettes gardées un an), mis en ligne par `.github/workflows/lien.yml` (secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`). Sans réponse en 4 s, l'app garde le lien long. |
@@ -91,7 +93,12 @@ sans image reçoivent la leur, commitée sur la branche, avec un aperçu posté 
 
 ## Mise en ligne et hors ligne
 
-- `.github/workflows/pages.yml` : build et publication sur GitHub Pages à chaque envoi sur `main`.
+- `.github/workflows/pages.yml` (« Publier Zéro Chichi ») : à chaque envoi sur `main`, un seul build publié
+  sur **Cloudflare Pages** (zero-chichi.com ; la branche de production du projet est lue dans Cloudflare) et sur
+  GitHub Pages (ancienne adresse). Les recettes ajoutées ou corrigées depuis l'admin partent donc toutes seules.
+- Secours, depuis le PC d'Eric (`C:\zero-chichi\zero-chichi-main`, copie sans Git) : `npm run deploy`
+  (site) et `npm run deploy:admin` ou `deployer-admin.bat` (admin).
+- Les liens de partage, les pages par recette (`pages-recettes.mjs`) et les statistiques utilisent zero-chichi.com.
 - Quand un changement doit forcer la mise à jour du cache hors ligne, incrémente `CACHE` dans
   `public/sw.js` (`zero-chichi-v6` → `v7`…).
 - Les vidéos `.mp4` sont exclues du précache.
