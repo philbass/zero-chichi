@@ -27,6 +27,7 @@ const PLAY = 'M7 4.5v15l12-7.5z';
 const PAUSE = ['M7 4h3.5v16H7z', 'M13.5 4H17v16h-3.5z'];
 const STOP = 'M6 6h12v12H6z';
 const BULB = ['M9 18h6', 'M10 22h4', 'M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z'];
+const TRASH = ['M3 6h18', 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2', 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6', 'M10 11v6', 'M14 11v6'];
 const PENCIL = 'M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z';
 const ICONS = {
   home: ['m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M9 22V12h6v10'],
@@ -100,7 +101,40 @@ export default function App() {
   const tablet = useTablet();
   const wide = !!tablet;
   const PADX = wide ? 40 : 22;
-  const { recipes, categories, addCategory, removeCategory, setCats, updateRecipe, resetRecipe, deleteRecipe, storageError, exportBackup, importBackup } = useRecipeStore();
+  const { recipes: storeRecipes, categories, addCategory, removeCategory, setCats, updateRecipe, resetRecipe, deleteRecipe, storageError, exportBackup, importBackup } = useRecipeStore();
+  // Recette perso glissée à la poubelle : cachée tout de suite, supprimée pour de bon après 5 s
+  // (le temps de toucher « Annuler »), ou dès que l'app passe en arrière-plan.
+  const [trashed, setTrashed] = useState(null); // { id, name }
+  const trashedRef = useRef(null);
+  const trashT = useRef(0);
+  const deleteRef = useRef(deleteRecipe);
+  deleteRef.current = deleteRecipe;
+  const recipes = useMemo(() => (trashed ? storeRecipes.filter(r => r.id !== trashed.id) : storeRecipes), [storeRecipes, trashed]);
+  const commitTrash = () => {
+    clearTimeout(trashT.current);
+    const t = trashedRef.current;
+    if (!t) return;
+    trashedRef.current = null;
+    deleteRef.current(t.id).catch(() => {});
+    setFavs(f => f.filter(x => x !== t.id));
+    setTrashed(null);
+  };
+  const commitTrashRef = useRef(commitTrash);
+  commitTrashRef.current = commitTrash;
+  const trashRecipe = r => {
+    commitTrash(); // une suppression précédente encore en attente part d'abord
+    const t = { id: r.id, name: r.name };
+    trashedRef.current = t;
+    setTrashed(t);
+    setToast('');
+    trashT.current = setTimeout(() => commitTrashRef.current(), 5000);
+  };
+  const undoTrash = () => { clearTimeout(trashT.current); trashedRef.current = null; setTrashed(null); };
+  useEffect(() => {
+    const hide = () => { if (document.visibilityState === 'hidden') commitTrashRef.current(); };
+    document.addEventListener('visibilitychange', hide);
+    return () => { document.removeEventListener('visibilitychange', hide); commitTrashRef.current(); };
+  }, []);
   const addCat = async name => { const n = await addCategory(name).catch(() => null); if (n) flash('Catégorie « ' + n + ' » prête'); return n; };
   const byId = id => recipes.find(r => r.id === id);
   const [sheet, setSheet] = useState(null);
@@ -516,6 +550,11 @@ export default function App() {
               <h1 className="h" style={{ fontSize: 32, lineHeight: 1.1, margin: 0 }}>{listTitle}</h1>
               <div className="muted" style={{ fontSize: 13 }}>{listSub}</div>
             </div>
+            {s === 'list' && src === 'mine' && rows.length > 0 && (
+              <div className="muted" style={{ fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 6, order: 3 }}>
+                <Icon d={TRASH} size={14} sw={2.2} />Glisse une recette vers la gauche pour la jeter.
+              </div>
+            )}
             {(s === 'cats' || s === 'list') && (
               <div role="radiogroup" aria-label="Recettes à afficher" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 999, background: 'var(--color-surface)', border: '1px solid var(--color-divider)', alignSelf: 'flex-start', maxWidth: '100%' }}>
                 {[['all', 'Toutes'], ['app', 'Zéro Chichi'], ['mine', 'Mes recettes']].map(([k, l]) => (
@@ -595,9 +634,16 @@ export default function App() {
                   <HeartButton fav={fav} onToggle={() => toggleFav(r.id)} />
                 </div>
               );
-              return s === 'favs'
-                ? <Swipeable key={r.id} radius={26} label="Retirer des favoris" onRemove={() => toggleFav(r.id)}>{row}</Swipeable>
-                : <div key={r.id}>{row}</div>;
+              if (s === 'favs') return <Swipeable key={r.id} radius={26} label="Retirer des favoris" onRemove={() => toggleFav(r.id)}>{row}</Swipeable>;
+              if (r.custom) {
+                return (
+                  <Swipeable key={r.id} radius={26} onRemove={() => trashRecipe(r)}
+                    label={<span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Icon d={TRASH} size={18} sw={2.4} />Poubelle</span>}>
+                    {row}
+                  </Swipeable>
+                );
+              }
+              return <div key={r.id}>{row}</div>;
             })}
             {!rows.length && (
               <div style={{ padding: '40px 12px', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center', gridColumn: '1 / -1' }}>
@@ -779,7 +825,15 @@ export default function App() {
 
       {confetti && <Confetti onEnd={() => setConfetti(false)} />}
 
-      {toast && <div key={toast} className="toast" role="status">{toast}</div>}
+      {trashed ? (
+        <div className="toast" role="status" aria-label={'« ' + trashed.name + ' » mise à la poubelle'} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 18px', maxWidth: 'calc(100% - 32px)' }}>
+          <span>Recette mise à la poubelle</span>
+          <button className="reset press" onClick={undoTrash}
+            style={{ flex: 'none', minHeight: 36, padding: '0 14px', borderRadius: 999, background: 'var(--color-bg)', color: 'var(--color-text)', fontWeight: 700, fontSize: 13.5 }}>
+            Annuler
+          </button>
+        </div>
+      ) : toast && <div key={toast} className="toast" role="status">{toast}</div>}
 
       {storageError && !isCook && !isEditor && (
         <div role="alert" style={{ position: 'absolute', left: 12, right: 12, bottom: 'calc(var(--tabbar-h, 84px) + 10px)', zIndex: 60, display: 'flex', alignItems: 'center', gap: 10, padding: '10px 10px 10px 16px', borderRadius: 20, background: 'var(--color-error)', color: '#fff', fontSize: 13, lineHeight: 1.35, boxShadow: '0 6px 20px rgba(0,0,0,.18)' }}>
