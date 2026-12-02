@@ -2,6 +2,19 @@
 // Les nouvelles recettes sont retrouvées automatiquement grâce à leur date d'ajout (champ `added`).
 export const NEWS = [
   {
+    id: '2026-12-02-poubelle',
+    date: '2026-12-02',
+    title: 'Range tes recettes perso',
+    groups: [
+      {
+        name: 'Nouveau',
+        items: [
+          { icon: 'trash', title: 'Glisse une recette à la poubelle', text: 'Dans tes recettes perso (saisies ou reçues), fais glisser une recette vers la gauche pour la supprimer. Tu t\'es trompé ? Touche « Annuler » dans les 5 secondes.' },
+        ],
+      },
+    ],
+  },
+  {
     id: '2026-11-29-adresse',
     date: '2026-11-29',
     title: 'Une nouvelle adresse : zero-chichi.com',
@@ -196,6 +209,7 @@ export const NEWS_ICONS = {
   sliders: ['M4 21v-7', 'M4 10V3', 'M12 21v-9', 'M12 8V3', 'M20 21v-5', 'M20 12V3', 'M1 14h6', 'M9 8h6', 'M17 16h6'],
   pencil: 'M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z',
   list: ['M9 6h12M9 12h12M9 18h12', 'M4 6h.01M4 12h.01M4 18h.01'],
+  trash: ['M3 6h18', 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2', 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6', 'M10 11v6', 'M14 11v6'],
   clipboard: ['M9 2h6v4H9z', 'M15 4h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3'],
   sort: ['M3 6h13M3 12h9M3 18h5', 'M18 8v12m0 0-3-3m3 3 3-3'],
 };
