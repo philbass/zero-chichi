@@ -67,8 +67,11 @@ export const scene = r => {
   const choix = scenes[cat];
   return choix[hash(r.id) % choix.length];
 };
+// Précisions facultatives pour une recette dont le nom seul ne suffit pas (id → description en anglais).
+const PRECISIONS = join(DIR, 'precisions.json');
+const precisions = existsSync(PRECISIONS) ? JSON.parse(readFileSync(PRECISIONS, 'utf8')) : {};
 const prompt = r => style
-  .replace('{plat}', r.name)
+  .replace('{plat}', precisions[r.id] ? `${r.name}". Details: ${precisions[r.id]}. Recipe: "${r.name}` : r.name)
   .replace('{scene}', scenes.decors[scene(r)])
   .replace('{ingredients}', ingredients(r).join(', ') || 'a few of its key ingredients');
 
