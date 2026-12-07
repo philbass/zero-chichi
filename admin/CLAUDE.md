@@ -75,6 +75,16 @@ Code partagé avec Zéro Chichi (une modification là-bas touche aussi l'admin) 
   lue aussi si Claude la renvoie en JSON dans son texte.
 - `remarques` : ce que Claude a dû deviner, affiché à Eric dans l'aperçu, jamais publié.
 
+## Avis des utilisateurs (onglet Avis, déc. 2026)
+
+- L'app appelle directement le service des avis `https://avis.philbass.workers.dev` (`AVIS` dans `admin/api.js`,
+  routes `/admin/avis?vue=a-relire|publies|refuses` et `/admin/decision`), avec le même code d'accès
+  (secret `ADMIN_CODE`, copié aussi sur ce service par `.github/workflows/avis.yml`). Le relais n'y est pour rien.
+- À relire : commentaires retenus par le tri automatique (lien, mail, téléphone, mot interdit) → Publier / Refuser ;
+  commentaires signalés (visibles, ou masqués au 3e signalement) → Garder / Retirer. Pastille du nombre sur l'onglet
+  et rappel sur l'accueil. Démonstration : `?demo`.
+- Le service lui-même est décrit dans le `CLAUDE.md` racine (ligne `worker-avis/`).
+
 ## Secrets (dépôt GitHub › Settings › Secrets and variables › Actions)
 
 | Secret | Contenu |
@@ -83,7 +93,7 @@ Code partagé avec Zéro Chichi (une modification là-bas touche aussi l'admin) 
 | `ANTHROPIC_API_KEY` | Clé Claude (console.anthropic.com, facturation à part de l'abonnement Claude) |
 | `GEMINI_API_KEY` | Clé Gemini (déjà utilisée par les illustrations automatiques) |
 | `ADMIN_GITHUB_TOKEN` | Jeton GitHub « fine-grained », dépôt zero-chichi seulement, Contents en lecture/écriture. **Expire** : à renouveler (même nom de secret), puis relancer le workflow « Publier Zéro Chichi Admin ». |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Partagés avec les liens courts (`worker/`) |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Partagés avec les liens courts (`worker/`) et les avis (`worker-avis/`, le jeton doit avoir aussi le droit « D1 : Edit ») |
 
 Après un changement de secret, relancer le workflow (onglet Actions › « Publier Zéro Chichi Admin » ›
 Run workflow) : les secrets ne sont copiés sur Cloudflare qu'à la mise en ligne.

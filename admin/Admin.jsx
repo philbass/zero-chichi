@@ -76,6 +76,7 @@ const I = {
   home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   cal: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
   list: <path d="M4 5h16M4 12h16M4 19h10" />,
+  chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
   gear: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></>,
 };
 
@@ -118,10 +119,12 @@ export default function Admin() {
   const [mode, setMode] = useState('nouveau'); // « nouveau » ou « edition »
   const [publiee, setPubliee] = useState(null);
   const [ouverture, setOuverture] = useState({ id: '', err: '' });
+  const [aRelire, setARelire] = useState(0); // avis à relire (pastille de l'onglet Avis)
+  const majAvis = () => api.avis('a-relire').then(r => setARelire(r.aRelire)).catch(() => {});
 
   const charger = (c = code) => api.etat(c).then(e => { setEtat(e.recettes); setErreurEtat(''); return true; })
     .catch(e => { if (e.status === 401) { garderCode(''); setCode(''); } setErreurEtat(e.message); return false; });
-  useEffect(() => { if (code || DEMO) charger(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (code || DEMO) { charger(); majAvis(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const majNouveau = patch => setB(prev => { const n = { ...(prev || VIDE), ...patch }; garderBrouillon(n); return n; });
   const majEdition = patch => setEd(prev => { const n = { ...prev, ...patch }; garderBrouillon(n, CLE_EDITION); return n; });
@@ -165,24 +168,25 @@ export default function Admin() {
     default: return (
       <div className="ecran avec-onglets">
         {ecran === 'calendrier' ? <Calendrier {...listes} /> : ecran === 'recettes' ? <Recettes {...listes} />
+          : ecran === 'avis' ? <Avis etat={etat} onCompte={setARelire} />
           : ecran === 'reglages' ? <Reglages onDeconnexion={() => { garderCode(''); setCode(''); }} />
-          : <Accueil {...listes} erreur={erreurEtat} recharger={() => charger()} b={b} ed={ed} aller={aller} oublier={oublier} oublierEdition={oublierEdition}
+          : <Accueil {...listes} aRelire={aRelire} erreur={erreurEtat} recharger={() => charger()} b={b} ed={ed} aller={aller} oublier={oublier} oublierEdition={oublierEdition}
               reprendre={() => { setMode('nouveau'); aller(b.image ? 'apercu' : 'traitement'); }}
               reprendreEdition={() => { setMode('edition'); aller('apercu'); }}
               nouveau={() => { setMode('nouveau'); oublier(); majNouveau({}); aller('saisie'); }} />}
-        <Onglets ecran={ecran} aller={aller} />
+        <Onglets ecran={ecran} aller={aller} aRelire={aRelire} />
       </div>
     );
   }
 }
 
-function Onglets({ ecran, aller }) {
-  const t = [['accueil', 'Accueil', I.home], ['calendrier', 'Calendrier', I.cal], ['recettes', 'Recettes', I.list], ['reglages', 'Réglages', I.gear]];
+function Onglets({ ecran, aller, aRelire }) {
+  const t = [['accueil', 'Accueil', I.home], ['calendrier', 'Calendrier', I.cal], ['recettes', 'Recettes', I.list], ['avis', 'Avis', I.chat], ['reglages', 'Réglages', I.gear]];
   return (
     <nav className="onglets">
       {t.map(([k, l, ic]) => (
         <button key={k} type="button" className={ecran === k || (k === 'accueil' && !t.some(x => x[0] === ecran)) ? 'on' : ''} aria-current={ecran === k ? 'page' : undefined} onClick={() => aller(k)}>
-          <Ico d={ic} size={24} sw={2} />{l}
+          <span className="ico-onglet"><Ico d={ic} size={24} sw={2} />{k === 'avis' && aRelire > 0 && <span className="pastille-nb" aria-label={`${aRelire} à relire`}>{aRelire}</span>}</span>{l}
         </button>
       ))}
     </nav>
@@ -214,7 +218,7 @@ function Connexion({ onOk }) {
 }
 
 /* ── Accueil ──────────────────────────────────────────────────────────── */
-function Accueil({ etat, erreur, recharger, b, ed, aller, nouveau, oublier, oublierEdition, reprendre, reprendreEdition, ouvrir, ouverture }) {
+function Accueil({ aRelire, etat, erreur, recharger, b, ed, aller, nouveau, oublier, oublierEdition, reprendre, reprendreEdition, ouvrir, ouverture }) {
   const auj = today();
   const enLigne = etat?.filter(r => !r.added || r.added <= auj).length;
   const aVenir = useMemo(() => (etat || []).filter(r => r.added > auj).sort((x, y) => x.added.localeCompare(y.added)), [etat, auj]);
@@ -239,6 +243,13 @@ function Accueil({ etat, erreur, recharger, b, ed, aller, nouveau, oublier, oubl
             <span className="etiquette">Correction</span><span className="nom">{ed.recette.name}</span><Ico d={I.chevron} size={18} />
           </button>
           <button type="button" className="rond petit" aria-label="Abandonner la correction" onClick={oublierEdition}><Ico d={I.x} size={18} /></button>
+        </div>
+      )}
+      {aRelire > 0 && (
+        <div className="brouillon">
+          <button type="button" className="ligne-btn" onClick={() => aller('avis')}>
+            <span className="etiquette">Avis</span><span className="nom">{aRelire} à relire</span><Ico d={I.chevron} size={18} />
+          </button>
         </div>
       )}
       <Erreur msg={erreur} onRetry={recharger} />
@@ -308,6 +319,65 @@ function Recettes({ etat, ouvrir, ouverture }) {
       <Erreur msg={ouverture.err} />
       <div className="liste">{liste.map(r => <LigneRecette key={r.id} r={r} ouvrir={() => ouvrir(r, 'recettes')} charge={ouverture.id === r.id} />)}</div>
       {etat && !liste.length && <p className="doux">Aucune recette.</p>}
+    </div>
+  );
+}
+
+/* ── Avis (notes et commentaires des utilisateurs) ─────────────────────── */
+const ACTIONS = {
+  en_attente: [['publier', 'Publier'], ['refuser', 'Refuser']],
+  masque: [['garder', 'Garder'], ['retirer', 'Retirer']],
+  publie: [['garder', 'Garder'], ['retirer', 'Retirer']],
+  refuse: [['publier', 'Publier']],
+};
+function Avis({ etat, onCompte }) {
+  const [vue, setVue] = useState('a-relire');
+  const [liste, setListe] = useState(null);
+  const [err, setErr] = useState('');
+  const [enCours, setEnCours] = useState(0);
+  const noms = useMemo(() => Object.fromEntries((etat || []).map(r => [r.id, r.name])), [etat]);
+  const charger = (v = vue) => {
+    setErr('');
+    api.avis(v).then(r => { setListe(r.avis); onCompte(r.aRelire); }).catch(e => setErr(e.message));
+  };
+  useEffect(() => { setListe(null); charger(vue); }, [vue]); // eslint-disable-line react-hooks/exhaustive-deps
+  const decider = async (a, action) => {
+    setEnCours(a.id); setErr('');
+    try {
+      await api.decision({ id: a.id, action });
+      setListe(l => l.filter(x => x.id !== a.id));
+      charger();
+    } catch (e) { setErr(e.message); }
+    setEnCours(0);
+  };
+  const actions = a => vue === 'publies' ? [['retirer', 'Retirer']] : ACTIONS[a.statut] || [];
+  return (
+    <div className="pile">
+      <Entete titre="Avis" />
+      <div className="segment" role="tablist">
+        {[['a-relire', 'À relire'], ['publies', 'Publiés'], ['refuses', 'Refusés']].map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={vue === k} className={vue === k ? 'on' : ''} onClick={() => setVue(k)}>{l}</button>
+        ))}
+      </div>
+      <Erreur msg={err} onRetry={() => charger()} />
+      {!liste && !err && <p className="doux">Chargement…</p>}
+      {liste && !liste.length && <p className="doux centre">{vue === 'a-relire' ? 'Tout est relu. Rien à modérer pour l’instant.' : vue === 'publies' ? 'Aucun commentaire publié.' : 'Aucun avis refusé.'}</p>}
+      <div className="liste">
+        {liste?.map(a => (
+          <article key={a.id} className="carte avis">
+            <div className="avis-tete"><span className="h t18">{noms[a.recette] || a.recette}</span><span className="doux">{jolieDate(a.date.slice(0, 10))}</span></div>
+            <div className="doux"><span className="gras" style={{ color: 'var(--texte)' }}>{a.pseudo || 'Sans pseudo'}</span> · {a.note}/5{a.utile ? ` · utile ${a.utile}` : ''}</div>
+            {a.alerte && <span className="alerte">{a.alerte}</span>}
+            {a.texte && <p className="avis-texte">{a.texte}</p>}
+            <div className="rang">
+              {actions(a).map(([k, l]) => (
+                <button key={k} type="button" className={'bouton petit' + (k === 'refuser' || k === 'retirer' ? ' danger' : '')} disabled={enCours === a.id} onClick={() => decider(a, k)}>{l}</button>
+              ))}
+            </div>
+          </article>
+        ))}
+      </div>
+      {vue === 'a-relire' && <small className="doux centre">Tous les autres avis sont publiés automatiquement. Un commentaire signalé reste visible ; au 3e signalement, il est masqué en attendant ta décision.</small>}
     </div>
   );
 }

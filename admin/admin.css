@@ -131,3 +131,14 @@ button.ligne:disabled { opacity: .7; cursor: default; }
 .connexion .champ { width: 100%; text-align: left; }
 .connexion .bouton { width: 100%; flex: none; }
 .fait { justify-content: center; align-items: center; }
+
+/* Avis */
+.ico-onglet { position: relative; display: inline-flex; }
+.pastille-nb { position: absolute; top: -6px; right: -12px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--orange); color: var(--texte); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.avis-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.avis-tete .doux { font-size: 13px; white-space: nowrap; }
+.avis { display: flex; flex-direction: column; gap: 10px; }
+.avis .doux { font-size: 14px; }
+.alerte { align-self: flex-start; padding: 4px 10px; border-radius: 999px; background: var(--orange-clair); color: #7A2F1E; font-size: 13px; font-weight: 700; }
+.avis-texte { margin: 0; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.bouton.danger { background: var(--blanc); color: var(--erreur); border-color: var(--erreur); }
