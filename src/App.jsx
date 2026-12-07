@@ -15,6 +15,9 @@ import { NEWS, NEWS_ICONS, latestNews, newsSeen, markNewsSeen, newsVisited, mark
 import { SeasonalLogo } from './seasonLogo.jsx';
 import Onboarding, { DiscoverCard } from './onboarding.jsx';
 import PrintSheet, { PRINTER, printRecipe } from './print.jsx';
+import { Icon, CloseIcon, Sheet } from './ui.jsx';
+import { useMoyennes, noteAffichee } from './avis.js';
+import { RatingPill, RatingTag, AvisSection, AvisSheet, CharteSheet, STAR } from './avisUI.jsx';
 import { HeartButton, Confetti, Swipeable, flyDots, withHeroTransition, supportsHeroTransition } from './anim.jsx';
 
 const TINTS = ['accent', 'accent-2', 'neutral'];
@@ -44,18 +47,8 @@ function load(key, fallback) {
 }
 function save(key, v) { try { localStorage.setItem('zc:' + key, JSON.stringify(v)); } catch { /* stockage indisponible */ } }
 
-function Icon({ d, size = 20, fill = 'none', stroke = 'currentColor', sw = 2.75, style }) {
-  const paths = Array.isArray(d) ? d : [d];
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={stroke} strokeWidth={sw}
-      strokeLinecap="round" strokeLinejoin="round" style={style} aria-hidden="true">
-      {paths.filter(Boolean).map((p, i) => <path key={i} d={p} />)}
-    </svg>
-  );
-}
 const SearchIcon = props => <Icon d={['M11 3a8 8 0 1 0 0 16a8 8 0 1 0 0-16', 'm21 21-4.3-4.3']} {...props} />;
 const BackIcon = props => <Icon d="m15 18-6-6 6-6" {...props} />;
-const CloseIcon = props => <Icon d="M18 6 6 18M6 6l12 12" {...props} />;
 
 /* Tablette (écran tactile d'au moins 700 px de large) : 'land' en paysage large, 'port' sinon. */
 const TABLET_MQ = '(min-width: 700px) and (pointer: coarse)';
@@ -138,6 +131,9 @@ export default function App() {
   const addCat = async name => { const n = await addCategory(name).catch(() => null); if (n) flash('Catégorie « ' + n + ' » prête'); return n; };
   const byId = id => recipes.find(r => r.id === id);
   const [sheet, setSheet] = useState(null);
+  const moyennes = useMoyennes();
+  const [tri, setTri] = useState(() => load('tri', 'recentes')); // liste d'une catégorie : « recentes » ou « notes »
+  useEffect(() => save('tri', tri), [tri]);
   const editorDirty = useRef(false); // recette en cours de saisie, pas encore enregistrée
   const [leaveAsk, setLeaveAsk] = useState(false);
   useEffect(() => {
@@ -341,6 +337,10 @@ export default function App() {
     emptyTitle = 'Rien trouvé'; emptyText = 'Essaie un autre mot ou retire un filtre.';
   } else if (s === 'list') {
     rows = byNewest.filter(r => r.cats.includes(top.cat) && pool.includes(r)); // les plus récentes d'abord
+    if (tri === 'notes') { // mieux notées d'abord (3 notes au moins), puis les autres dans l'ordre habituel
+      const k = r => (!r.custom && noteAffichee(moyennes, r.id)) || [0, 0];
+      rows = [...rows].sort((a, b) => k(b)[0] - k(a)[0] || k(b)[1] - k(a)[1]);
+    }
     listTitle = top.cat; listSub = plural(rows.length, 'recette');
     emptyTitle = 'Catégorie vide';
     emptyText = src === 'mine' ? 'Aucune de tes recettes perso dans cette catégorie.' : src === 'app' ? 'Aucune recette Zéro Chichi dans cette catégorie.' : 'Ouvre une recette et touche « Catégories » pour la ranger ici.';
@@ -566,6 +566,18 @@ export default function App() {
                 ))}
               </div>
             )}
+            {s === 'list' && src !== 'mine' && rows.length > 1 && (
+              <div role="radiogroup" aria-label="Trier" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                <span className="muted" style={{ fontWeight: 700 }}>Trier</span>
+                {[['recentes', 'Récentes'], ['notes', 'Mieux notées']].map(([k, l]) => (
+                  <button key={k} role="radio" aria-checked={tri === k} className="reset" onClick={() => setTri(k)}
+                    style={{ height: 36, padding: '0 12px', borderRadius: 999, fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer',
+                      border: '1.5px solid var(--color-field-border)', background: tri === k ? 'var(--color-text)' : 'var(--color-surface)', color: tri === k ? 'var(--color-bg)' : 'var(--color-text)' }}>
+                    {k === 'notes' && <Icon d={STAR} size={13} sw={1.6} fill="var(--color-accent)" stroke="#9A5F12" />}{l}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -626,7 +638,7 @@ export default function App() {
                 <div role="button" tabIndex={0} className="press" onClick={e => openRecipe(r, e)}
                   onKeyDown={e => { if (e.key === 'Enter') openRecipe(r, e); }}
                   style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 8, borderRadius: 26, background: 'var(--color-surface)', cursor: 'pointer' }}>
-                  <div data-thumb style={{ position: 'relative', width: 64, height: 64, flex: 'none', borderRadius: 20, background: illus(r, 'accent-2'), backgroundOrigin: 'content-box', padding: 6 }}><SeasonBadge r={r} small /></div>
+                  <div data-thumb style={{ position: 'relative', width: 64, height: 64, flex: 'none', borderRadius: 20, background: illus(r, 'accent-2'), backgroundOrigin: 'content-box', padding: 6 }}><SeasonBadge r={r} small /><RatingPill x={!r.custom && noteAffichee(moyennes, r.id)} /></div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="h" style={{ fontSize: 17, lineHeight: 1.2 }}>{r.name}</div>
                     <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{meta(r)}</div>
@@ -668,7 +680,10 @@ export default function App() {
             onPrint={() => { if (!printRecipe()) flash('Impression impossible sur cet appareil'); }}
             onCats={() => setSheet({ type: 'cats', id: recipe.id })}
             onEdit={() => go({ s: 'edit', id: recipe.id })}
-            onOpenId={id => { const x = byId(id); if (x) go({ s: 'recipe', id }); }} />
+            onOpenId={id => { const x = byId(id); if (x) go({ s: 'recipe', id }); }}
+            rating={!recipe.custom && <RatingTag x={noteAffichee(moyennes, recipe.id)} onClick={() => document.getElementById('avis')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />}
+            avis={px => !recipe.custom && <AvisSection key={recipe.id} r={recipe} px={px} wide={wide} flash={flash}
+              onWrite={moi => setSheet({ type: 'avis', id: recipe.id, moi })} onCharte={() => setSheet({ type: 'charte' })} />} />
         )}
 
         {/* ── Nouvelle recette / modification ── */}
@@ -797,6 +812,10 @@ export default function App() {
       {sheet?.type === 'app' && <AppShareSheet onClose={() => setSheet(null)} flash={flash} />}
       {sheet?.type === 'install' && <InstallGuide onClose={() => setSheet(null)} flash={flash} />}
       {sheet?.type === 'voice' && <VoiceSheet onClose={() => setSheet(null)} />}
+      {sheet?.type === 'avis' && byId(sheet.id) && (
+        <AvisSheet r={byId(sheet.id)} moi={sheet.moi} flash={flash} onClose={() => setSheet(null)} onCharte={() => setSheet({ type: 'charte', retour: sheet })} />
+      )}
+      {sheet?.type === 'charte' && <CharteSheet onClose={() => setSheet(sheet.retour || null)} />}
       {sheet?.type === 'incoming' && (
         <IncomingSheet r={sheet.r}
           existing={recipes.find(x => x.custom && x.name === sheet.r.name && JSON.stringify(x.ing) === JSON.stringify(sheet.r.ing))}
@@ -953,7 +972,7 @@ function ChipRow({ label, options, value, onChange, render }) {
   );
 }
 
-function RecipeView({ r, land, wide, onVoice, fav, portions, setPortions, onBack, onFav, onShare, onPrint, onCats, onEdit, onOpenId }) {
+function RecipeView({ r, land, wide, onVoice, fav, portions, setPortions, onBack, onFav, onShare, onPrint, onCats, onEdit, onOpenId, rating, avis }) {
   const ing = ingList(r, portions);
   const px = land ? 0 : wide ? 40 : 22;
   const hero = (
@@ -975,6 +994,7 @@ function RecipeView({ r, land, wide, onVoice, fav, portions, setPortions, onBack
     <div style={{ padding: `20px ${px}px 0`, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <h1 className="h" style={{ fontSize: wide ? 34 : 30, lineHeight: 1.1, margin: 0 }}>{r.name}</h1>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {rating}
         <span className="tag tag-accent-2">{fmtT(r.t)}</span>
         {waitLabel(r) && <span className="tag tag-neutral">+ {waitLabel(r)}</span>}
         <span className="tag tag-accent">{r.ing.length} ingrédients</span>
@@ -1035,6 +1055,7 @@ function RecipeView({ r, land, wide, onVoice, fav, portions, setPortions, onBack
           </div>
         </div>
       )}
+      {avis?.(px)}
     </>
   );
   if (land) return (
@@ -1351,27 +1372,6 @@ function CookView({ r, onVoice, wide, portions, step, setStep, onClose, onDone, 
 }
 
 /* ── feuilles modales ─────────────────────────────────── */
-function Sheet({ title, onClose, children }) {
-  useEffect(() => {
-    const k = e => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, [onClose]);
-  return (
-    <div onClick={onClose} style={{ position: 'absolute', inset: 0, zIndex: 50, background: 'color-mix(in srgb, var(--color-neutral-900) 45%, transparent)', display: 'flex', alignItems: 'flex-end', animation: 'screen-in .15s ease-out' }}>
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}
-        style={{ width: '100%', maxHeight: '88%', overflowY: 'auto', background: 'var(--color-bg)', borderRadius: '32px 32px 0 0', padding: '12px 22px', paddingBottom: 'max(24px, calc(12px + var(--bottom-safe)))', display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div style={{ width: 44, height: 5, borderRadius: 999, background: 'var(--color-neutral-300)', alignSelf: 'center' }} />
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <h2 className="h" style={{ fontSize: 22, margin: 0 }}>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Fermer"><CloseIcon /></button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
 function CatsSheet({ r, cats: allCats, onAddCat, onClose, onSave }) {
   const [cats, setCatsState] = useState(r.cats);
   const toggle = c => setCatsState(v => (v.includes(c) ? v.filter(x => x !== c) : [...v, c]));

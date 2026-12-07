@@ -2,6 +2,21 @@
 // Les nouvelles recettes sont retrouvées automatiquement grâce à leur date d'ajout (champ `added`).
 export const NEWS = [
   {
+    id: '2026-12-avis',
+    date: '2026-12-07',
+    title: 'Note et commente les recettes',
+    groups: [
+      {
+        name: 'Nouveau',
+        items: [
+          { icon: 'star', title: 'Donne ta note', text: 'En bas de chaque recette Zéro Chichi, touche une étoile pour noter la recette, même sans commentaire. La moyenne s\'affiche sous le titre dès 3 notes.' },
+          { icon: 'chat', title: 'Laisse un commentaire', text: 'Une astuce, une variante, ton ressenti : tes commentaires aident les autres. Touche « Utile » sous ceux qui t\'ont servi, ou « Signaler » si l\'un d\'eux te gêne.' },
+          { icon: 'sort', title: 'Les mieux notées d\'abord', text: 'Dans une catégorie, touche « Mieux notées » pour voir en premier les recettes préférées de tous. La note apparaît aussi sur les vignettes.' },
+        ],
+      },
+    ],
+  },
+  {
     id: '2026-12-02-poubelle',
     date: '2026-12-02',
     title: 'Range tes recettes perso',
@@ -212,6 +227,8 @@ export const NEWS_ICONS = {
   trash: ['M3 6h18', 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2', 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6', 'M10 11v6', 'M14 11v6'],
   clipboard: ['M9 2h6v4H9z', 'M15 4h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3'],
   sort: ['M3 6h13M3 12h9M3 18h5', 'M18 8v12m0 0-3-3m3 3 3-3'],
+  star: 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z',
+  chat: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
 };
 
 const KEY = 'zc:newsSeen'; // carte « Quoi de neuf ? » fermée
