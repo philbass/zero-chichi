@@ -27,10 +27,18 @@ jobs:
         run: node test/moderation.test.mjs
       - name: Base de données (création si besoin + migrations)
         run: |
-          base() { npx -y wrangler@4 d1 list --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const l=JSON.parse(s.slice(s.indexOf('[')));const b=l.find(x=>x.name==='zc-avis');process.stdout.write(b?(b.uuid||b.id||''):'')})"; }
-          id=$(base)
-          if [ -z "$id" ]; then npx -y wrangler@4 d1 create zc-avis; id=$(base); fi
-          if [ -z "$id" ]; then echo "::error::Base zc-avis introuvable : le jeton Cloudflare a-t-il le droit D1 Edit ?"; exit 1; fi
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database"
+          AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          r=$(curl -sS -H "$AUTH" "$API?name=zc-avis&per_page=100")
+          if ! echo "$r" | jq -e '.success' >/dev/null; then echo "::error::Cloudflare refuse la liste des bases : $(echo "$r" | jq -c '.errors' 2>/dev/null || echo "$r")"; exit 1; fi
+          id=$(echo "$r" | jq -r '.result[] | select(.name=="zc-avis") | .uuid' | head -1)
+          if [ -z "$id" ]; then
+            echo "Création de la base zc-avis"
+            r=$(curl -sS -X POST -H "$AUTH" -H 'Content-Type: application/json' "$API" -d '{"name":"zc-avis"}')
+            if ! echo "$r" | jq -e '.success' >/dev/null; then echo "::error::Création de la base refusée : $(echo "$r" | jq -c '.errors' 2>/dev/null || echo "$r")"; exit 1; fi
+            id=$(echo "$r" | jq -r '.result.uuid')
+          fi
+          echo "Base zc-avis : $id"
           sed -i "s/REMPLACE_PAR_LE_WORKFLOW/$id/" wrangler.toml
           npx -y wrangler@4 d1 migrations apply zc-avis --remote
       - name: Mettre en ligne
