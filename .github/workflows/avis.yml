@@ -1,0 +1,41 @@
+# Met en ligne le service des avis (dossier worker-avis/) sur Cloudflare : https://avis.philbass.workers.dev
+# Au premier passage, crée la base D1 « zc-avis » ; à chaque passage, applique les nouvelles migrations.
+# Secrets du dépôt : CLOUDFLARE_API_TOKEN (doit avoir le droit « D1 : Edit »), CLOUDFLARE_ACCOUNT_ID, ADMIN_CODE.
+name: Publier les avis (Cloudflare)
+on:
+  push:
+    branches: [main]
+    paths: ['worker-avis/**', '.github/workflows/avis.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker-avis
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Vérifier le tri automatique des commentaires
+        run: node test/moderation.test.mjs
+      - name: Base de données (création si besoin + migrations)
+        run: |
+          base() { npx -y wrangler@4 d1 list --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const l=JSON.parse(s.slice(s.indexOf('[')));const b=l.find(x=>x.name==='zc-avis');process.stdout.write(b?(b.uuid||b.id||''):'')})"; }
+          id=$(base)
+          if [ -z "$id" ]; then npx -y wrangler@4 d1 create zc-avis; id=$(base); fi
+          if [ -z "$id" ]; then echo "::error::Base zc-avis introuvable : le jeton Cloudflare a-t-il le droit D1 Edit ?"; exit 1; fi
+          sed -i "s/REMPLACE_PAR_LE_WORKFLOW/$id/" wrangler.toml
+          npx -y wrangler@4 d1 migrations apply zc-avis --remote
+      - name: Mettre en ligne
+        run: npx -y wrangler@4 deploy
+      - name: Copier le code d'accès admin
+        env:
+          ADMIN_CODE: ${{ secrets.ADMIN_CODE }}
+        run: printf '%s' "$ADMIN_CODE" | npx -y wrangler@4 secret put ADMIN_CODE
