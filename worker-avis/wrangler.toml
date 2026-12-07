@@ -1,5 +1,5 @@
 # Avis Zéro Chichi (notes et commentaires) : https://avis.philbass.workers.dev
-# Base Cloudflare D1 « zc-avis » (tables dans migrations/).
+# Base Cloudflare D1 « zc-avis » (tables dans migrations/). Jeton GitHub : « broad-leaf-403f » (Account API tokens), droit D1 Edit.
 # Mis en ligne par .github/workflows/avis.yml, qui crée la base si besoin, applique les migrations,
 # remplace REMPLACE_PAR_LE_WORKFLOW par l'identifiant de la base et copie le secret ADMIN_CODE.
 name = "avis"
