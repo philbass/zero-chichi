@@ -28,12 +28,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      # Les outils Android sont déjà installés sur les machines GitHub (ANDROID_HOME) ;
+      # Gradle télécharge seul ce qui manque.
+      - name: Outils Android
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - name: Clé de signature
         if: github.event_name == 'workflow_dispatch'
