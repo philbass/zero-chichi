@@ -18,6 +18,10 @@ on:
   # Sur une Pull Request qui touche à android/ : simple vérification que l'appli se construit (sans signature).
   pull_request:
     paths: ["android/**", ".github/workflows/android.yml"]
+  # Idem sur une branche de travail (sans Pull Request).
+  push:
+    branches-ignore: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
 
 permissions:
   contents: read
