@@ -30,6 +30,8 @@ jobs:
         with:
           name: site
           path: dist
+          # Garder le dossier caché .well-known (lien site-appli Android, assetlinks.json).
+          include-hidden-files: true
           # Fichier de passage entre les étapes : effacé au bout d'un jour (sinon gardé 90 jours,
           # ce qui remplit le stockage GitHub Actions gratuit de 0,5 Go).
           retention-days: 1
