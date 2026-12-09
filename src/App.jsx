@@ -5,7 +5,7 @@ import { useRecipeStore, getCapability } from './store.js';
 import { CATS as CORE_CATS, RECIPES, canonId } from './data.js';
 import { usePullToRefresh, PullIndicator } from './pull.jsx';
 import { recipeShortUrl } from './shortLink.js';
-import { APP_URL, APP_URL_SHORT, recipeUrl, takeDeepLink, QRCode, shareLink, useInstall, installPlatform, isIPad, INSTALL_PREVIEW, takeSharedCode, decodeSharedRecipe } from './share.jsx';
+import { APP_URL, APP_URL_SHORT, APP_SHARE_URL, recipeUrl, takeDeepLink, QRCode, shareLink, useInstall, installPlatform, isIPad, INSTALL_PREVIEW, takeSharedCode, decodeSharedRecipe } from './share.jsx';
 import RecipeEditor, { CatPicker } from './RecipeEditor.jsx';
 import { renderRecipeCard, cardFilename } from './shareCard.js';
 import { macros } from './nutrition.js';
@@ -1483,10 +1483,10 @@ function ShareSheet({ r, portions, onClose, flash }) {
 function AppShareSheet({ onClose, flash }) {
   const [hint, setHint] = useState('');
   const send = async () => {
-    const res = await shareLink({ title: 'Zéro Chichi', text: 'Zéro Chichi, des recettes courtes. Rien de plus. Installe l\'app sur ton téléphone :', url: APP_URL });
+    const res = await shareLink({ title: 'Zéro Chichi', text: 'Zéro Chichi, des recettes courtes. Rien de plus. Installe l\'app sur ton téléphone :', url: APP_SHARE_URL });
     if (res === 'shared') onClose();
     else if (res === 'copied') { flash('Lien copié'); onClose(); }
-    else if (res === 'failed') setHint('Copie ce lien : ' + APP_URL);
+    else if (res === 'failed') setHint('Copie ce lien : ' + APP_SHARE_URL);
   };
   return (
     <Sheet title="Partager l'app" onClose={onClose}>
@@ -1494,9 +1494,9 @@ function AppShareSheet({ onClose, flash }) {
         Envoie le lien à tes proches : ils pourront installer Zéro Chichi sur leur téléphone. Ou fais-leur scanner ce code.
       </div>
       <div style={{ alignSelf: 'center', padding: 14, borderRadius: 28, background: '#fff', boxShadow: 'var(--shadow-md)' }}>
-        <QRCode text={APP_URL} size={176} label="QR code du lien de l'app" />
+        <QRCode text={APP_SHARE_URL} size={176} label="QR code du lien de l'app" />
       </div>
-      <div style={{ textAlign: 'center', fontWeight: 700, fontSize: 14, userSelect: 'all' }}>{APP_URL_SHORT}</div>
+      <div style={{ textAlign: 'center', fontWeight: 700, fontSize: 14, userSelect: 'all' }}>{APP_URL_SHORT}/appli</div>
       {hint && <div role="status" style={{ fontSize: 14, fontWeight: 600, overflowWrap: 'anywhere' }}>{hint}</div>}
       <button className="btn btn-primary" onClick={send} style={{ height: 52, fontSize: 16 }}>Envoyer le lien</button>
     </Sheet>

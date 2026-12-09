@@ -4,6 +4,8 @@ import qrcode from 'qrcode-generator';
 
 export const APP_URL = 'https://zero-chichi.com/';
 export const APP_URL_SHORT = 'zero-chichi.com';
+/** Lien à partager pour faire installer l'app : Play Store sur Android (après publication), site ailleurs (public/appli/). */
+export const APP_SHARE_URL = APP_URL + 'appli';
 
 /** Lien direct vers une recette du livre (une recette perso n'existe que sur l'appareil qui l'a ajoutée). */
 // Recette du catalogue : page à son nom (dist/r/<id>/, voir pages-recettes.mjs), avec aperçu illustré.
