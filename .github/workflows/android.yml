@@ -1,0 +1,86 @@
+# Fabrique l'appli Android de Zéro Chichi (fichier .aab pour le Play Store, + .apk pour essayer sur un téléphone).
+# Lancement à la main uniquement : onglet Actions › « Appli Android (Play Store) » › Run workflow.
+# L'appli ouvre https://zero-chichi.com en plein écran (Trusted Web Activity) : les recettes et
+# les mises à jour du site y arrivent toutes seules, sans nouvelle version sur le Play Store.
+#
+# Secrets nécessaires (Settings › Secrets and variables › Actions) :
+#   ANDROID_KEYSTORE_BASE64   la clé d'importation (fichier zero-chichi-upload.keystore, encodé en base64)
+#   ANDROID_KEYSTORE_PASSWORD son mot de passe
+name: Appli Android (Play Store)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Nom de version affiché sur le Play Store (ex. 1.0.0)"
+        required: true
+        default: "1.0.0"
+  # Sur une Pull Request qui touche à android/ : simple vérification que l'appli se construit (sans signature).
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Clé de signature
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then
+            echo "::error::Secrets ANDROID_KEYSTORE_BASE64 et ANDROID_KEYSTORE_PASSWORD manquants (Settings › Secrets and variables › Actions)."
+            exit 1
+          fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
+
+      - name: Construction (.aab et .apk)
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          # Le numéro de version augmente tout seul à chaque lancement (exigé par le Play Store).
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: ${{ inputs.version || '1.0.0' }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease assembleRelease
+          if [ -z "$ANDROID_KEYSTORE_FILE" ]; then echo "Vérification seule (pas de signature) : construction réussie."; exit 0; fi
+          mkdir -p ../sortie
+          cp app/build/outputs/bundle/release/app-release.aab "../sortie/zero-chichi-${VERSION_NAME}-${VERSION_CODE}.aab"
+          cp app/build/outputs/apk/release/app-release.apk "../sortie/zero-chichi-${VERSION_NAME}-${VERSION_CODE}.apk"
+
+      - name: Résumé
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          empreinte=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$PW" 2>/dev/null | grep 'SHA256:' | head -1 | sed 's/.*SHA256: //')
+          {
+            echo "## Appli Android prête"
+            echo "- Version **${{ inputs.version }}** (numéro ${{ github.run_number }})"
+            echo "- Fichier à envoyer sur le Play Store : le **.aab** (en bas de cette page, « Artifacts »)"
+            echo "- Le **.apk** sert seulement à essayer l'appli sur un téléphone"
+            echo "- Empreinte de la clé d'importation : \`$empreinte\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: zero-chichi-android-${{ inputs.version }}-${{ github.run_number }}
+          path: sortie/
+          # Gardé 3 jours seulement, pour ne pas remplir le stockage GitHub Actions.
+          retention-days: 3

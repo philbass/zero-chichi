@@ -626,6 +626,7 @@ export default function App() {
         {s === 'cats' && (
           <div style={{ padding: `0 ${PADX}px 32px` }}>
             <BackupCard exportBackup={exportBackup} importBackup={importBackup} flash={flash} />
+            <a href="./confidentialite.html" className="muted" style={{ display: 'block', textAlign: 'center', fontSize: 13, marginTop: 14, padding: '12px 0', color: 'inherit' }}>Confidentialité</a>
           </div>
         )}
 

@@ -113,3 +113,19 @@ de toucher à `admin/`, `worker-admin/`, `vite.admin.config.js` ou `.github/work
 À retenir ici : les recettes publiées depuis l'admin arrivent **directement sur `main`** (commit
 « Nouvelle recette : … depuis Zéro Chichi Admin ») ; ce n'est pas une anomalie. Et les fichiers partagés
 (`src/imageTools.js`, `src/nutrition.js`, `src/season.js`, `src/lib.js`, `scripts/illustrations/`) servent aussi à l'admin.
+
+## Appli Android (Google Play)
+
+- Dossier `android/` : appli « Trusted Web Activity » générée avec Bubblewrap (`android/twa-manifest.json`),
+  identifiant **`com.zerochichi.app`**. Elle ouvre https://zero-chichi.com en plein écran : toute mise à jour
+  du site arrive dans l'appli sans nouvelle version sur le Play Store. Une nouvelle version n'est utile que pour
+  changer l'icône, le nom, les couleurs ou le comportement Android.
+- Construction : `.github/workflows/android.yml`, lancé à la main (Actions › « Appli Android (Play Store) ») ;
+  le numéro de version augmente tout seul (`github.run_number`). Sur une PR qui touche `android/`, il vérifie
+  seulement que l'appli se construit, sans signature.
+- Signature : clé d'importation `zero-chichi-upload.keystore` (alias `zerochichi`) dans les secrets
+  `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`. Google garde la clé de signature finale (Play App Signing).
+- `public/.well-known/assetlinks.json` relie le site à l'appli (sinon une barre d'adresse s'affiche en haut).
+  Il doit contenir l'empreinte SHA-256 de la clé d'importation **et** celle de la clé de signature
+  d'application de Google (Play Console › Test et publication › Configuration › Intégrité de l'application).
+- `public/confidentialite.html` : politique de confidentialité exigée par Google Play, liée en bas de la page Catégories.

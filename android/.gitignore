@@ -1,0 +1,7 @@
+# Fichiers de construction Android
+.gradle/
+build/
+app/build/
+local.properties
+*.keystore
+*.jks

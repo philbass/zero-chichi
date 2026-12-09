@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.zerochichi.app",
+      "sha256_cert_fingerprints": [
+        "20:57:83:DF:F7:9F:D5:DD:68:D4:C1:72:8B:2E:C9:4B:6F:C5:DE:B9:58:98:F1:19:57:09:3D:BA:E9:2D:A8:E9"
+      ]
+    }
+  }
+]
