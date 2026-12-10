@@ -1,7 +1,7 @@
 // Rubrique « La réponse du cuisinier » en haut de l'accueil : une réplique par jour, la même pour tout le monde.
 // La question s'affiche, la réponse se découvre d'un geste ; elle reste découverte jusqu'au lendemain.
 import { useState } from 'react';
-import { REPLIQUES } from './repliques.js';
+import { CALENDRIER } from './repliques.js';
 import { Icon } from './ui.jsx';
 import { shareLink, APP_URL } from './share.jsx';
 import { track } from './stats.js';
@@ -10,16 +10,15 @@ const KEY = 'zc-cuisinier-vu';
 const SHARE = ['M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8', 'M16 6l-4-4-4 4M12 2v13'];
 const TOQUE = ['M6 13.9A4 4 0 0 1 7.2 6a5 5 0 0 1 9.6 0A4 4 0 0 1 18 13.9V20H6z', 'M6 17h12'];
 
-// Jour de l'année en heure locale : 1 le 1er janvier.
-function dayOfYear(d) {
-  return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1;
-}
+const pad = n => String(n).padStart(2, '0');
 const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
+// La réplique du jour selon la date locale (le 29 février reprend celle du 28).
 export function repliqueDuJour(date = new Date()) {
-  const n = (dayOfYear(date) - 1) % REPLIQUES.length;
-  const [q, r] = REPLIQUES[n];
-  return { n: n + 1, q, r };
+  let k = `${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  if (k === '02-29') k = '02-28';
+  const [q, r] = CALENDRIER[k];
+  return { q, r };
 }
 
 export function CuisinierCard({ flash }) {
