@@ -11,16 +11,23 @@ export const DEMO = new URLSearchParams(location.search).has('demo');
 export const lireCode = () => { try { return localStorage.getItem(CLE_CODE) || ''; } catch { return ''; } };
 export const garderCode = c => { try { c ? localStorage.setItem(CLE_CODE, c) : localStorage.removeItem(CLE_CODE); } catch { /* stockage indisponible */ } };
 
-async function appel(chemin, body, code = lireCode()) {
+async function appel(chemin, body, code = lireCode(), delai = 0) {
   let res;
+  // delai (ms) : au-delà, on arrête d'attendre et on le dit, au lieu de tourner sans fin.
+  const stop = delai ? new AbortController() : null;
+  const minuteur = stop && setTimeout(() => stop.abort(), delai);
   try {
     res = await fetch(RELAIS + chemin, {
       method: body ? 'POST' : 'GET',
       headers: { 'X-Admin-Code': code, ...(body && { 'Content-Type': 'application/json' }) },
       body: body && JSON.stringify(body),
+      signal: stop?.signal,
     });
   } catch {
+    if (stop?.signal.aborted) throw Object.assign(new Error('Pas de réponse au bout d\'une minute. L\'envoi est peut-être quand même passé : regarde la liste avant de réessayer.'), { delai: true });
     throw new Error('Pas de connexion au relais. Vérifie le réseau et réessaie.');
+  } finally {
+    if (minuteur) clearTimeout(minuteur);
   }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(json.erreur || `Erreur ${res.status}`), { status: res.status });
@@ -120,7 +127,7 @@ export const api = DEMO ? demo : {
   recette: id => appel('/recette?id=' + encodeURIComponent(id)),
   corriger: body => appel('/corriger', body),
   repliques: () => appel('/repliques'),
-  replique: body => appel('/replique', body),
+  replique: body => appel('/replique', body, undefined, 60000),
   avis: vue => appelAvis('/admin/avis?vue=' + encodeURIComponent(vue)),
   decision: body => appelAvis('/admin/decision', body),
 };

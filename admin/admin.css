@@ -161,3 +161,4 @@ button.ligne:disabled { opacity: .7; cursor: default; }
 .rq-rep { font-size: 14px; color: #34503F; line-height: 1.35; }
 .rq-auj { align-self: flex-start; font-size: 11px; padding: 1px 8px; }
 .barre-fixe { position: sticky; bottom: calc(76px + var(--bas)); padding: 12px 0; background: var(--bg); border-top: 1px solid var(--trait); display: flex; }
+.tourne.clair { border-color: var(--bg); border-right-color: transparent; }
