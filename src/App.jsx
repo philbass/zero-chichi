@@ -16,6 +16,7 @@ import { SeasonalLogo } from './seasonLogo.jsx';
 import Onboarding, { DiscoverCard } from './onboarding.jsx';
 import PrintSheet, { PRINTER, printRecipe } from './print.jsx';
 import { Icon, CloseIcon, Sheet } from './ui.jsx';
+import { CuisinierCard } from './cuisinier.jsx';
 import { useMoyennes, noteAffichee } from './avis.js';
 import { RatingPill, RatingTag, AvisSection, AvisSheet, CharteSheet, STAR } from './avisUI.jsx';
 import { HeartButton, Confetti, Swipeable, flyDots, withHeroTransition, supportsHeroTransition } from './anim.jsx';
@@ -385,6 +386,7 @@ export default function App() {
               </button>
             </div>
             <div className="muted" style={{ fontSize: 14, marginTop: wide ? -20 : -14 }}>Des recettes courtes. Rien de plus.</div>
+            <CuisinierCard flash={flash} />
             {install?.inapp && (
               <div className="screen" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 6px 12px 18px', borderRadius: 24, background: 'var(--color-accent-2-700)', color: 'var(--color-bg)' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
