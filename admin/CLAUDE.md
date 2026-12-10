@@ -79,6 +79,8 @@ Code partagé avec Zéro Chichi (une modification là-bas touche aussi l'admin) 
   **direct sur `main`** « Réplique du cuisinier le JJ/MM : … depuis Zéro Chichi Admin » (3 essais si `main` a
   bougé). `origine` = texte d'une réplique de la réserve qu'on programme : retirée de la réserve.
   Limites : question 160 caractères, réponse 220. Le 29 février est ramené au 28.
+- L'envoi prend souvent 10 à 20 secondes (plusieurs appels à GitHub) : message « Envoi en cours… » pendant
+  l'attente ; au bout d'une minute sans réponse, l'app arrête d'attendre, recharge la liste et propose « Réessayer ».
 - Mode `?demo` : calendrier lu dans `src/repliques.js`, changements gardés en mémoire seulement.
 
 ## Claude (mise en forme)

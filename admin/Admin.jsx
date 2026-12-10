@@ -173,7 +173,7 @@ export default function Admin() {
     case 'publication': return <Publication {...props} onCorrigee={onCorrigee} onPubliee={(r) => { setPubliee(r); setEtat(e => [...(e || []), r]); oublier(); aller('fait'); }} />;
     case 'fait': return <Fait r={publiee} aller={aller} />;
     case 'replique': return (
-      <FormReplique donnees={rq} depart={rqDepart} Entete={Entete} Erreur={Erreur} annuler={() => aller('repliques')}
+      <FormReplique donnees={rq} depart={rqDepart} Entete={Entete} Erreur={Erreur} annuler={() => aller('repliques')} recharger={chargerRq}
         envoyer={async (body, jour) => {
           const res = await api.replique(body);
           setRq({ calendrier: res.calendrier, reserve: res.reserve });

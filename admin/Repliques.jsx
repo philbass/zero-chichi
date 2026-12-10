@@ -99,7 +99,7 @@ export function ListeRepliques({ donnees, erreur, recharger, message, ajouter, r
   );
 }
 
-export function FormReplique({ donnees, depart, envoyer, annuler, ...c }) {
+export function FormReplique({ donnees, depart, envoyer, annuler, recharger, ...c }) {
   const { Entete, Erreur } = c;
   const demain = cleDe(decaler(new Date(), 1));
   const [q, setQ] = useState(depart.q || '');
@@ -115,7 +115,7 @@ export function FormReplique({ donnees, depart, envoyer, annuler, ...c }) {
   const valider = async () => {
     setErr(''); setEnCours(true);
     try { await envoyer({ q: q.trim(), r: r.trim(), date: quand === 'date' ? date : null, origine: depart.origine || null }, quand === 'date' ? jourLong(d) : null); }
-    catch (e) { setErr(e.message); setEnCours(false); }
+    catch (e) { setErr(e.message); setEnCours(false); if (e.delai) recharger?.(); }
   };
   return (
     <div className="ecran">
@@ -145,11 +145,12 @@ export function FormReplique({ donnees, depart, envoyer, annuler, ...c }) {
         {remplacee && (
           <p className="remarque"><b>Elle remplace celle du {jourLong(d)} :</b><br />« {remplacee[0]} — {remplacee[1]} »<br />Celle-ci part dans la réserve : rien n'est perdu.</p>
         )}
+        {enCours && <p className="remarque" role="status">Envoi en cours : ça peut prendre jusqu'à 30 secondes. Ne quitte pas l'écran.</p>}
         <Erreur msg={err} />
       </div>
       <div className="barre">
         <button type="button" className="bouton clair" onClick={annuler}>Annuler</button>
-        <button type="button" className="bouton" disabled={!pret} onClick={valider}>{enCours ? <span className="tourne sombre" aria-label="Envoi…" /> : quand === 'date' ? 'Programmer' : 'Mettre de côté'}</button>
+        <button type="button" className="bouton" disabled={!pret} onClick={valider}>{enCours ? <><span className="tourne clair" aria-hidden="true" />Envoi…</> : err ? 'Réessayer' : quand === 'date' ? 'Programmer' : 'Mettre de côté'}</button>
       </div>
     </div>
   );
