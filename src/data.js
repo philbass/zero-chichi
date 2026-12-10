@@ -240,4 +240,4 @@ export const RECIPES = ALL_RECIPES.filter(r => !r.added || r.added <= todayLocal
 export const ID_ALIASES = { 'u-mwf7mf7n': 'financiers', 'u-mwf849eq': 'ailerons-poulet', 'u-mwf93yaw': 'carbonara' };
 export const canonId = id => ID_ALIASES[id] || id;
 
-export const CATS = ['Apéro','Entrées','Soupe','Plats','Viandes','Pâtes','Tartes salées','Accompagnement','Sauces','Pain','Desserts','Cakes'];
+export const CATS = ['Apéro','Cakes','Entrées','Soupe','Plats','Viandes','Pâtes','Tartes salées','Accompagnement','Sauces','Pain','Desserts'];

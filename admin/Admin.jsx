@@ -9,7 +9,7 @@ import { fmtT, waitLabel, ingredientToLine, parseIngredient, today } from '../sr
 
 const ILLUS = SITE + 'assets/illus/';
 // Mêmes catégories que CATS dans src/data.js (recopiées pour ne pas charger toutes les recettes).
-const CATS = ['Apéro', 'Entrées', 'Soupe', 'Plats', 'Viandes', 'Pâtes', 'Tartes salées', 'Accompagnement', 'Sauces', 'Pain', 'Desserts', 'Cakes'];
+const CATS = ['Apéro', 'Cakes', 'Entrées', 'Soupe', 'Plats', 'Viandes', 'Pâtes', 'Tartes salées', 'Accompagnement', 'Sauces', 'Pain', 'Desserts'];
 const CLE_BROUILLON = 'zca:brouillon';
 const CLE_EDITION = 'zca:edition'; // correction d'une recette existante, gardée à part du brouillon
 const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
