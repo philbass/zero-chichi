@@ -9,6 +9,7 @@ favoris et liste de courses.
 - Favoris et courses sont gardés sur l'appareil (localStorage).
 - Sur téléphone, l'app occupe tout l'écran ; sur ordinateur, elle s'affiche dans un cadre de téléphone.
 - Les recettes sont dans `src/data.js`, les illustrations dans `public/assets/illus/`.
+- En haut de l'accueil, « La réponse du cuisinier » : une réplique par jour (`src/repliques.js`, `src/cuisinier.jsx`).
 
 ```bash
 npm install
@@ -18,7 +19,8 @@ npm run build    # version de production dans dist/
 
 ## Mise en ligne
 
-Chaque envoi sur `main` publie l'app sur GitHub Pages (`.github/workflows/pages.yml`).
+Chaque envoi sur `main` publie l'app sur https://zero-chichi.com (Cloudflare Pages) et sur l'ancienne adresse
+GitHub Pages (`.github/workflows/pages.yml`).
 Sur le téléphone, ouvre l'adresse du site puis « Sur l'écran d'accueil » (iPhone, Safari) ou « Installer l'application » (Android, Chrome).
 
 ## Illustrations automatiques

@@ -43,6 +43,7 @@ en plus de React : `qrcode-generator`. `vite.config.js` utilise `base: './'` (ch
 | `src/season.js` | Saison d'une recette devinée d'après ingrédients et type de plat |
 | `src/seasonLogo.jsx` | Accessoire aquarelle à côté de « Zéro » dans le logo, qui change selon la date (`public/assets/saisons/`) |
 | `src/news.js` | Journal des nouveautés (le plus récent en premier) |
+| `src/cuisinier.jsx` + `src/repliques.js` | Rubrique « La réponse du cuisinier » en haut de l'accueil : une réplique par jour (voir la section dédiée) |
 | `src/onboarding.jsx` | Visite guidée vidéo au format « Stories », affichée au premier lancement |
 | `src/speech.js` | Lecture à voix haute (voix française de France par défaut) |
 | `src/timers.jsx`, `share.jsx`, `shareCard.js`, `print.jsx`, `nutrition.js`, `pull.jsx` | Minuteurs, partage (lien + QR code), impression A4, macros, tirer pour actualiser |
@@ -78,6 +79,50 @@ Dans `src/data.js`, un objet par ligne dans `ALL_RECIPES` :
   « pers. »), `parts`, `season` (forcer la saison : `['été']`, `[]` = toute l'année).
 
 **Style de rédaction** : tutoiement, étapes courtes (une action par étape), précisions dans `tip`.
+
+## La réponse du cuisinier (accueil)
+
+Carte verte en haut de l'accueil, juste sous le logo (mise en ligne le 10 déc. 2026, PR #33) : une question
+sérieuse, une réponse lunaire liée à la cuisine. Une seule réplique par jour, la même pour tout le monde,
+pour donner envie de revenir chaque jour. Maquette validée : version A « carte verte, réponse à révéler »
+(canvas Claude Design « Zéro Chichi – La réponse du cuisinier »).
+
+- `src/repliques.js` : `CALENDRIER`, un objet `'MM-JJ': [question, réponse]` avec **365 dates**, du 1er janvier
+  au 31 décembre. Le 29 février reprend la réplique du 28. Pas de doublon de question.
+- `src/cuisinier.jsx` : `repliqueDuJour(date)` (date locale du téléphone) et la carte `CuisinierCard`, appelée
+  dans l'accueil de `src/App.jsx` juste après « Des recettes courtes. Rien de plus. ».
+- Fonctionnement : la question s'affiche, « Voir la réponse » la découvre ; elle reste découverte jusqu'au
+  lendemain (localStorage `zc-cuisinier-vu` = date du jour). Bouton « Partager » : texte de la réplique + lien
+  de l'app (`shareLink`, sinon « Lien copié »). « La suivante, demain. »
+- Statistiques GoatCounter : événements `cuisinier-revele` et `cuisinier-partage`.
+- Ordre : rangé selon les saisons (soupes et fondues en hiver, barbecue et tomates en été, champignons en
+  automne…) et les fêtes à date fixe. Dates réservées à garder telles quelles :
+
+  | Date | Réplique (question) |
+  |---|---|
+  | 10 déc. | Tu préfères ton père ou ta mère ? (« Je préfère le lard », réplique fétiche d'Eric, jour du lancement) |
+  | 9 déc. | Tu reviens demain ? |
+  | 21, 24, 25, 26 déc. | Calme ou sanguin (bouillon) · Maison de rêve (pain d'épices) · Père Noël · Dire au revoir (restes) |
+  | 31 déc., 1er et 2 janv. | Regrets de l'année · Bonnes résolutions · Objectif de l'année |
+  | 6 janv. | Tu as de la chance ? (la fève) |
+  | 1er, 2, 14, 15 févr. | Sixième sens (crêpes) · Goût du risque (Chandeleur) · Amour (Saint-Valentin) · Coup de foudre |
+  | 20 mars, 1er avril | Main verte (printemps) · Tu sais mentir ? (poisson d'avril) |
+  | 1er et 8 mai | Sérieux au travail · Paix ou guerre |
+  | 20, 21, 22 juin | Sens du rythme · Instrument (Fête de la musique) · Musique classique |
+  | 14 juillet, 5 et 15 août | Sens de la fête · Économies d'énergie (œufs sur le capot) · Voyages |
+  | 1er, 2, 3 sept. | Études · Mauvais souvenir (cantine) · Âme d'un leader (rentrée) |
+  | 23 sept. | Aimes la nature (champignons, automne) |
+  | 30, 31 oct., 1er, 2, 11 nov. | Cauchemars · Fantôme (Halloween) · Vie après la mort · Réincarnation · Faire la paix |
+
+  Pâques, Mardi gras, fête des mères/pères (dates variables) n'ont pas de réplique dédiée.
+- Modifier une réplique : changer le texte à sa date dans `src/repliques.js`. En ajouter de nouvelles (année 2) :
+  remplacer les textes date par date en gardant 365 entrées. Les montrer à Eric avant.
+- Référence complète des textes (numérotation d'écriture, pas l'ordre du calendrier) : doc Claude
+  « QR – Questions sérieuses, réponses en cuisine » (https://claude.ai/artifact/GURmcTrVBbZmDmGpHS4FmB),
+  dont la section « Calendrier dans l'appli » reprend les dates réservées ; l'ordre complet, date par date,
+  fait foi dans `src/repliques.js`.
+- Style : tutoiement, question courte et sérieuse, réponse drôle qui ramène toujours à la cuisine,
+  pas de marque, pas de personne réelle.
 
 ## Illustrations
 
