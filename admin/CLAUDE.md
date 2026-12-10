@@ -31,14 +31,15 @@ aperçu (modifier, « Autre illustration ») → date → **publication**.
 | Fichier | Rôle |
 |---|---|
 | `admin/Admin.jsx` | Tous les écrans : code d'accès, accueil, saisie, traitement, aperçu, modifier, publication, calendrier, recettes, réglages. Brouillon gardé sur le téléphone (`localStorage` `zca:brouillon`). |
+| `admin/Repliques.jsx` | La réponse du cuisinier : carte de l'accueil, liste (Programmées / Réserve, recherche) et ajout d'une réplique. |
 | `admin/api.js` | Appels au relais (même adresse que l'app) ; mode `?demo` avec des réponses simulées. |
 | `admin/illus.js` | Prompt d'illustration : le même que `scripts/illustrer.mjs` (style, mise en scène selon la catégorie). |
 | `admin/admin.css` | Styles, mêmes couleurs et polices que Zéro Chichi. |
 | `admin/public/` | Icônes, manifeste, service worker (ne garde jamais les réponses du relais). |
-| `worker-admin/src/index.js` | Relais : `GET /etat`, `GET /recette?id=`, `POST /former` (Claude), `POST /illustrer` (Gemini), `POST /publier`, `POST /corriger` (GitHub). |
+| `worker-admin/src/index.js` | Relais : `GET /etat`, `GET /recette?id=`, `POST /former` (Claude), `POST /illustrer` (Gemini), `POST /publier`, `POST /corriger` (GitHub), `GET /repliques`, `POST /replique` (La réponse du cuisinier). |
 | `worker-admin/wrangler.toml` | Nom `zc-admin`, modèles (`CLAUDE_MODEL`, `GEMINI_MODEL`), dossier de l'app (`../dist-admin`). |
 | `vite.admin.config.js` | Build de l'app → `dist-admin/`. |
-| `.github/workflows/admin.yml` | À chaque envoi sur `main` qui touche l'admin : build de l'app + mise en ligne du relais avec les secrets. **Désactivé par Eric le 28 nov. 2026** (blocage GitHub) ; l'admin est alors mis en ligne depuis son PC (`deployer-admin.bat`). Peut être réactivé : `main` contient la même version. |
+| `.github/workflows/admin.yml` | À chaque envoi sur `main` qui touche l'admin (ou `src/`) : build de l'app + mise en ligne du relais avec les secrets. Coupé quelques jours fin nov. 2026 (blocage GitHub), **de nouveau actif** (vérifié le 10 déc. 2026 : chaque mise à jour passe). Secours depuis le PC d'Eric : `deployer-admin.bat`. |
 
 Code partagé avec Zéro Chichi (une modification là-bas touche aussi l'admin) : `src/imageTools.js`
 (détourage), `src/nutrition.js` (macros), `src/season.js`, `src/lib.js`, `scripts/illustrations/`.
@@ -65,6 +66,20 @@ Code partagé avec Zéro Chichi (une modification là-bas touche aussi l'admin) 
   Commit direct sur `main` « Correction : … depuis Zéro Chichi Admin ».
 - Écran Modifier : un ingrédient dont la ligne n'a pas été touchée est gardé tel quel (la relecture du
   texte arrondit certains cas : « 6 à 8 gousses », ¼…).
+
+## La réponse du cuisinier (déc. 2026)
+
+- Carte verte sur l'accueil (réplique du jour, « N programmées · N en réserve », « Voir et ajouter ») →
+  écran **Répliques** : onglets Programmées (de la veille à dans un an, aujourd'hui surligné, recherche par mot)
+  et Réserve. Toucher une date ouvre l'ajout sur ce jour ; toucher une réplique de la réserve la reprend.
+- Ajout : question + réponse, puis **à une date** (elle remplace celle du jour, qui part dans la réserve : rien
+  n'est perdu ; l'écran montre laquelle) ou **dans la réserve, sans date**. Maquette validée par Eric le 10 déc.
+- Relais : `GET /repliques` lit `src/repliques.js` ; `POST /replique { q, r, date: 'MM-JJ' | null, origine? }`
+  réécrit le fichier (`src/repliquesFichier.js`, partagé, testé sans exécuter le fichier) et fait un commit
+  **direct sur `main`** « Réplique du cuisinier le JJ/MM : … depuis Zéro Chichi Admin » (3 essais si `main` a
+  bougé). `origine` = texte d'une réplique de la réserve qu'on programme : retirée de la réserve.
+  Limites : question 160 caractères, réponse 220. Le 29 février est ramené au 28.
+- Mode `?demo` : calendrier lu dans `src/repliques.js`, changements gardés en mémoire seulement.
 
 ## Claude (mise en forme)
 

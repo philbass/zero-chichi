@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, DEMO, SITE, lireCode, garderCode } from './api.js';
 import { promptIllustration } from './illus.js';
+import { CarteRepliques, ListeRepliques, FormReplique } from './Repliques.jsx';
 import { prepareIllustration, blobToDataUrl } from '../src/imageTools.js';
 import { macros } from '../src/nutrition.js';
 import { seasonsOf, SEASON_LABEL } from '../src/season.js';
@@ -121,10 +122,16 @@ export default function Admin() {
   const [ouverture, setOuverture] = useState({ id: '', err: '' });
   const [aRelire, setARelire] = useState(0); // avis à relire (pastille de l'onglet Avis)
   const majAvis = () => api.avis('a-relire').then(r => setARelire(r.aRelire)).catch(() => {});
+  // La réponse du cuisinier : calendrier et réserve lus dans src/repliques.js
+  const [rq, setRq] = useState(null);
+  const [rqErr, setRqErr] = useState('');
+  const [rqDepart, setRqDepart] = useState({});
+  const [rqMessage, setRqMessage] = useState('');
+  const chargerRq = () => api.repliques().then(d => { setRq(d); setRqErr(''); }).catch(e => setRqErr(e.message));
 
   const charger = (c = code) => api.etat(c).then(e => { setEtat(e.recettes); setErreurEtat(''); return true; })
     .catch(e => { if (e.status === 401) { garderCode(''); setCode(''); } setErreurEtat(e.message); return false; });
-  useEffect(() => { if (code || DEMO) { charger(); majAvis(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (code || DEMO) { charger(); majAvis(); chargerRq(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const majNouveau = patch => setB(prev => { const n = { ...(prev || VIDE), ...patch }; garderBrouillon(n); return n; });
   const majEdition = patch => setEd(prev => { const n = { ...prev, ...patch }; garderBrouillon(n, CLE_EDITION); return n; });
@@ -165,12 +172,24 @@ export default function Admin() {
     case 'modifier': return <Modifier {...props} />;
     case 'publication': return <Publication {...props} onCorrigee={onCorrigee} onPubliee={(r) => { setPubliee(r); setEtat(e => [...(e || []), r]); oublier(); aller('fait'); }} />;
     case 'fait': return <Fait r={publiee} aller={aller} />;
+    case 'replique': return (
+      <FormReplique donnees={rq} depart={rqDepart} Entete={Entete} Erreur={Erreur} annuler={() => aller('repliques')}
+        envoyer={async (body, jour) => {
+          const res = await api.replique(body);
+          setRq({ calendrier: res.calendrier, reserve: res.reserve });
+          setRqMessage(jour ? `Programmée pour ${jour}.${res.remplacee ? ' L\'ancienne réplique de ce jour est dans la réserve.' : ''} Elle arrive dans Zéro Chichi d'ici quelques minutes.` : 'Mise de côté dans la réserve.');
+          aller('repliques');
+        }} />
+    );
     default: return (
       <div className="ecran avec-onglets">
         {ecran === 'calendrier' ? <Calendrier {...listes} /> : ecran === 'recettes' ? <Recettes {...listes} />
           : ecran === 'avis' ? <Avis etat={etat} onCompte={setARelire} />
+          : ecran === 'repliques' ? <ListeRepliques donnees={rq} erreur={rqErr} recharger={chargerRq} message={rqMessage} Entete={Entete} Erreur={Erreur}
+              retour={() => { setRqMessage(''); aller('accueil'); }} ajouter={d => { setRqMessage(''); setRqDepart(d); aller('replique'); }} />
           : ecran === 'reglages' ? <Reglages onDeconnexion={() => { garderCode(''); setCode(''); }} />
-          : <Accueil {...listes} aRelire={aRelire} erreur={erreurEtat} recharger={() => charger()} b={b} ed={ed} aller={aller} oublier={oublier} oublierEdition={oublierEdition}
+          : <Accueil {...listes} aRelire={aRelire}
+              cuisinier={<CarteRepliques donnees={rq} erreur={rqErr} Ico={Ico} chevron={I.chevron} ouvrir={() => aller('repliques')} />} erreur={erreurEtat} recharger={() => charger()} b={b} ed={ed} aller={aller} oublier={oublier} oublierEdition={oublierEdition}
               reprendre={() => { setMode('nouveau'); aller(b.image ? 'apercu' : 'traitement'); }}
               reprendreEdition={() => { setMode('edition'); aller('apercu'); }}
               nouveau={() => { setMode('nouveau'); oublier(); majNouveau({}); aller('saisie'); }} />}
@@ -218,7 +237,7 @@ function Connexion({ onOk }) {
 }
 
 /* ── Accueil ──────────────────────────────────────────────────────────── */
-function Accueil({ aRelire, etat, erreur, recharger, b, ed, aller, nouveau, oublier, oublierEdition, reprendre, reprendreEdition, ouvrir, ouverture }) {
+function Accueil({ cuisinier, aRelire, etat, erreur, recharger, b, ed, aller, nouveau, oublier, oublierEdition, reprendre, reprendreEdition, ouvrir, ouverture }) {
   const auj = today();
   const enLigne = etat?.filter(r => !r.added || r.added <= auj).length;
   const aVenir = useMemo(() => (etat || []).filter(r => r.added > auj).sort((x, y) => x.added.localeCompare(y.added)), [etat, auj]);
@@ -252,6 +271,7 @@ function Accueil({ aRelire, etat, erreur, recharger, b, ed, aller, nouveau, oubl
           </button>
         </div>
       )}
+      {cuisinier}
       <Erreur msg={erreur} onRetry={recharger} />
       <Erreur msg={ouverture.err} />
       <div className="compteurs">

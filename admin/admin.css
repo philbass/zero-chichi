@@ -142,3 +142,22 @@ button.ligne:disabled { opacity: .7; cursor: default; }
 .alerte { align-self: flex-start; padding: 4px 10px; border-radius: 999px; background: var(--orange-clair); color: #7A2F1E; font-size: 13px; font-weight: 700; }
 .avis-texte { margin: 0; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
 .bouton.danger { background: var(--blanc); color: var(--erreur); border-color: var(--erreur); }
+
+/* La réponse du cuisinier */
+.carte-cuisinier { background: var(--texte); color: var(--bg); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.cc-tete { display: flex; align-items: center; gap: 10px; }
+.cc-tete > div { display: flex; flex-direction: column; }
+.cc-rond { width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--orange); color: var(--texte); display: grid; place-items: center; }
+.cc-doux { font-size: 13px; color: var(--vert-clair); }
+.cc-texte { margin: 0; font-size: 15px; line-height: 1.4; }
+.cc-pied { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cc-lien { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; background: none; border: 0; padding: 0; color: var(--orange-clair); font-weight: 700; font-size: 14px; cursor: pointer; }
+.ligne.replique { align-items: flex-start; min-height: 0; }
+.ligne.replique.auj { background: var(--vert-clair); }
+.ligne.replique.passe { opacity: .55; }
+.rq-date { width: 40px; flex: none; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.rq-date > span:first-child { font-size: 11px; color: var(--doux); }
+.rq-date .h { font-size: 20px; }
+.rq-rep { font-size: 14px; color: #34503F; line-height: 1.35; }
+.rq-auj { align-self: flex-start; font-size: 11px; padding: 1px 8px; }
+.barre-fixe { position: sticky; bottom: calc(76px + var(--bas)); padding: 12px 0; background: var(--bg); border-top: 1px solid var(--trait); display: flex; }

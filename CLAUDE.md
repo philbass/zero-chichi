@@ -43,7 +43,7 @@ en plus de React : `qrcode-generator`. `vite.config.js` utilise `base: './'` (ch
 | `src/season.js` | Saison d'une recette devinée d'après ingrédients et type de plat |
 | `src/seasonLogo.jsx` | Accessoire aquarelle à côté de « Zéro » dans le logo, qui change selon la date (`public/assets/saisons/`) |
 | `src/news.js` | Journal des nouveautés (le plus récent en premier) |
-| `src/cuisinier.jsx` + `src/repliques.js` | Rubrique « La réponse du cuisinier » en haut de l'accueil : une réplique par jour (voir la section dédiée) |
+| `src/cuisinier.jsx` + `src/repliques.js` + `src/repliquesFichier.js` | Rubrique « La réponse du cuisinier » en haut de l'accueil : une réplique par jour (voir la section dédiée) |
 | `src/onboarding.jsx` | Visite guidée vidéo au format « Stories », affichée au premier lancement |
 | `src/speech.js` | Lecture à voix haute (voix française de France par défaut) |
 | `src/timers.jsx`, `share.jsx`, `shareCard.js`, `print.jsx`, `nutrition.js`, `pull.jsx` | Minuteurs, partage (lien + QR code), impression A4, macros, tirer pour actualiser |
@@ -115,8 +115,13 @@ pour donner envie de revenir chaque jour. Maquette validée : version A « carte
   | 30, 31 oct., 1er, 2, 11 nov. | Cauchemars · Fantôme (Halloween) · Vie après la mort · Réincarnation · Faire la paix |
 
   Pâques, Mardi gras, fête des mères/pères (dates variables) n'ont pas de réplique dédiée.
-- Modifier une réplique : changer le texte à sa date dans `src/repliques.js`. En ajouter de nouvelles (année 2) :
-  remplacer les textes date par date en gardant 365 entrées. Les montrer à Eric avant.
+- `RESERVE` (même fichier) : répliques mises de côté, sans date (remplacées ou ajoutées pour plus tard).
+- **Eric ajoute ses répliques lui-même depuis Zéro Chichi Admin** (écran Répliques, voir `admin/CLAUDE.md`) :
+  commit direct sur `main`, puis mise en ligne automatique. Une réplique programmée à une date remplace celle
+  du jour, qui part dans `RESERVE`. Lecture/écriture du fichier : `src/repliquesFichier.js` (une réplique par
+  ligne, en JSON : garder ce format si on édite à la main).
+- Modifier une réplique à la main : changer le texte à sa date dans `src/repliques.js`. En ajouter de nouvelles
+  (année 2) : remplacer les textes date par date en gardant 365 entrées. Les montrer à Eric avant.
 - Référence complète des textes (numérotation d'écriture, pas l'ordre du calendrier) : doc Claude
   « QR – Questions sérieuses, réponses en cuisine » (https://claude.ai/artifact/GURmcTrVBbZmDmGpHS4FmB),
   dont la section « Calendrier dans l'appli » reprend les dates réservées ; l'ordre complet, date par date,
