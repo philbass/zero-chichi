@@ -69,8 +69,8 @@ Dans `src/data.js`, un objet par ligne dans `ALL_RECIPES` :
 - `added` : date AAAA-MM-JJ. **Une date future = publication programmée** : la recette reste cachée
   jusqu'à ce jour-là, sans remise en ligne. Rythme actuel : lundi, mercredi et vendredi, dans un
   ordre qui suit les saisons. Montrer la liste et les recettes à Eric avant de programmer.
-- `cats` : catégories prises dans `CATS` (Entrées, Soupe, Plats, Viandes, Accompagnement, Pâtes,
-  Tartes salées, Desserts, Cakes, Pain, Sauces, Apéro).
+- `cats` : catégories prises dans `CATS` (Apéro, Entrées, Soupe, Plats, Viandes, Pâtes,
+  Tartes salées, Accompagnement, Sauces, Pain, Desserts, Cakes — ordre d'un repas).
 - `t` : temps actif en minutes ; `p` : portions de base.
 - `ing` : `[quantité, unité, nom]`. Quantité vide ou texte libre (`"300 à 400 g"`) si non ajustable.
 - Facultatifs : `tip` (astuce ; lien vers une autre recette avec `[[id|texte]]`), `wait`
