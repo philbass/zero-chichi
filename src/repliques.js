@@ -372,4 +372,5 @@ export const CALENDRIER = {
 
 // Répliques mises de côté (remplacées ou ajoutées sans date), pour plus tard.
 export const RESERVE = [
+  ["Tu reviens demain ?", "Oui...il reste du gâteau !"],
 ];
