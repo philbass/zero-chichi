@@ -2,6 +2,19 @@
 // Les nouvelles recettes sont retrouvées automatiquement grâce à leur date d'ajout (champ `added`).
 export const NEWS = [
   {
+    id: '2026-12-10-cuisinier',
+    date: '2026-12-10',
+    title: 'La réponse du cuisinier',
+    groups: [
+      {
+        name: 'Nouveau',
+        items: [
+          { icon: 'sparkle', title: 'Une réplique par jour', text: 'En haut de l\'accueil, une question sérieuse et une réponse… en cuisine. Touche « Voir la réponse » pour la découvrir, puis partage-la si elle t\'a fait sourire. Une nouvelle chaque jour.' },
+        ],
+      },
+    ],
+  },
+  {
     id: '2026-12-avis',
     date: '2026-12-07',
     title: 'Note et commente les recettes',
