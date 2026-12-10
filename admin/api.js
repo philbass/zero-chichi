@@ -95,6 +95,20 @@ const demo = {
     const e = (await demo.etat()).recettes.find(x => x.id === id);
     return { recette: { ...DEMO_RECETTE, id, name: e?.name || DEMO_RECETTE.name, added: e?.added, img: e?.img } };
   },
+  async repliques() {
+    await pause(400);
+    if (!demo._rq) { const m = await import('../src/repliques.js'); demo._rq = { calendrier: { ...m.CALENDRIER }, reserve: [...(m.RESERVE || [])] }; }
+    return demo._rq;
+  },
+  async replique(body) {
+    await pause(900);
+    const { ajouterReplique } = await import('../src/repliquesFichier.js');
+    const avant = await demo.repliques();
+    const i = Array.isArray(body.origine) ? avant.reserve.findIndex(p => p[0] === body.origine[0] && p[1] === body.origine[1]) : -1;
+    const apres = ajouterReplique(avant, { ...body, depuisReserve: i >= 0 ? i : null });
+    demo._rq = { calendrier: apres.calendrier, reserve: apres.reserve };
+    return { ...demo._rq, remplacee: apres.remplacee, commit: 'demo' };
+  },
   async corriger({ recette, image }) { await pause(1200); return { id: recette.id, added: recette.added, img: image ? recette.id + '-demo.webp' : recette.img, commit: 'demo' }; },
 };
 
@@ -105,6 +119,8 @@ export const api = DEMO ? demo : {
   publier: body => appel('/publier', body),
   recette: id => appel('/recette?id=' + encodeURIComponent(id)),
   corriger: body => appel('/corriger', body),
+  repliques: () => appel('/repliques'),
+  replique: body => appel('/replique', body),
   avis: vue => appelAvis('/admin/avis?vue=' + encodeURIComponent(vue)),
   decision: body => appelAvis('/admin/decision', body),
 };

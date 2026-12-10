@@ -1,6 +1,7 @@
 // La réponse du cuisinier : une question sérieuse, une réponse en cuisine.
 // Une réplique par date (mois-jour), rangées selon les saisons et les fêtes (Noël, Chandeleur, 14 juillet, Halloween…).
 // Le 29 février reprend la réplique du 28. La rubrique a démarré le 10 décembre 2026 avec la réplique fétiche.
+// Ce fichier est aussi modifié par Zéro Chichi Admin (onglet Répliques) : garder une réplique par ligne.
 export const CALENDRIER = {
   '01-01': ["Tu as pris de bonnes résolutions ?", "Oui, manger mieux. Donc du meilleur fromage."],
   '01-02': ["Tu as un objectif cette année ?", "Ouvrir un pot de confiture du premier coup."],
@@ -368,3 +369,7 @@ export const CALENDRIER = {
   '12-30': ["Tu as une tradition familiale ?", "Oui, se disputer la peau du poulet."],
   '12-31': ["Tu as des regrets pour cette année ?", "Ne pas avoir goûté à tout. Il reste encore quelques jours."],
 };
+
+// Répliques mises de côté (remplacées ou ajoutées sans date), pour plus tard.
+export const RESERVE = [
+];

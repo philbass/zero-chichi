@@ -8,12 +8,18 @@
 //   GET  /recette?id= → { recette }   recette complète, pour la corriger
 //   POST /corriger    { recette, image? }  → { id, added, img, commit }   remplace la recette (même identifiant) ;
 //                     image facultative : nouvelle illustration, enregistrée sous un nouveau nom
+//   GET  /repliques   → { calendrier: { 'MM-JJ': [question, réponse] }, reserve: [[question, réponse]] }   src/repliques.js
+//   POST /replique    { q, r, date: 'MM-JJ' | null, origine? }  → { calendrier, reserve, remplacee, commit }
+//                     avec une date : remplace la réplique du jour, qui part dans la réserve ; sans date : dans la réserve.
+//                     origine : [question, réponse] d'une réplique de la réserve qu'on programme (retirée de la réserve)
 //
 // Secrets : ADMIN_CODE, ANTHROPIC_API_KEY, GEMINI_API_KEY, GITHUB_TOKEN (accès « Contents » en écriture au dépôt).
+import { lireRepliques, ecrireRepliques, ajouterReplique } from '../../src/repliquesFichier.js';
 
 const ORIGINS = ['https://zero-chichi.com', 'http://localhost:5173', 'http://localhost:4173'];
 const CATS = ['Apéro', 'Cakes', 'Entrées', 'Soupe', 'Plats', 'Viandes', 'Pâtes', 'Tartes salées', 'Accompagnement', 'Sauces', 'Pain', 'Desserts'];
 const DATA = 'src/data.js';
+const REPLIQUES = 'src/repliques.js';
 
 const cors = req => {
   const o = req.headers.get('Origin');
@@ -379,6 +385,43 @@ async function corriger(env, { recette, image }, essai = 1) {
   return { id: r.id, added: r.added, img: r.img, commit: c.sha };
 }
 
+/* ── La réponse du cuisinier ──────────────────────────────────────────── */
+async function lireFichierRepliques(env, ref = env.BRANCH) {
+  const f = await gh(env, `contents/${REPLIQUES}?ref=${encodeURIComponent(ref)}`);
+  return lireRepliques(b64ToText(f.content));
+}
+
+async function nouvelleReplique(env, { q, r, date = null, origine = null }, essai = 1) {
+  q = String(q || '').replace(/\s+/g, ' ').trim();
+  r = String(r || '').replace(/\s+/g, ' ').trim();
+  if (!q || !r) throw new Oups('Il faut une question et une réponse.', 400);
+  if (q.length > 160 || r.length > 220) throw new Oups('Réplique trop longue : fais court, c\'est plus drôle.', 400);
+  if (date !== null && !/^\d{2}-\d{2}$/.test(date)) throw new Oups('Date illisible.', 400);
+  if (date === '02-29') date = '02-28';
+  const ref = await gh(env, `git/ref/heads/${env.BRANCH}`);
+  const base = ref.object.sha;
+  const commitBase = await gh(env, `git/commits/${base}`);
+  const avant = await lireFichierRepliques(env, base);
+  if (date && !avant.calendrier[date]) throw new Oups('Cette date n\'existe pas dans le calendrier.', 400);
+  // Réplique reprise de la réserve : retrouvée d'après son texte d'origine (la réserve a pu bouger entre-temps).
+  const depuisReserve = Array.isArray(origine) ? avant.reserve.findIndex(p => p[0] === origine[0] && p[1] === origine[1]) : -1;
+  const apres = ajouterReplique(avant, { q, r, date, depuisReserve: depuisReserve >= 0 ? depuisReserve : null });
+  const t = await gh(env, 'git/trees', { method: 'POST', body: JSON.stringify({
+    base_tree: commitBase.tree.sha, tree: [{ path: REPLIQUES, mode: '100644', type: 'blob', content: ecrireRepliques(apres) }],
+  }) });
+  const quand = date ? `le ${date.split('-').reverse().join('/')}` : 'dans la réserve';
+  const c = await gh(env, 'git/commits', { method: 'POST', body: JSON.stringify({
+    message: `Réplique du cuisinier ${quand} : ${q}, depuis Zéro Chichi Admin`, tree: t.sha, parents: [base],
+  }) });
+  try {
+    await gh(env, `git/refs/heads/${env.BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha, force: false }) });
+  } catch (e) {
+    if (e.gh === 422 && essai < 3) return nouvelleReplique(env, { q, r, date, origine }, essai + 1);
+    throw e;
+  }
+  return { calendrier: apres.calendrier, reserve: apres.reserve, remplacee: apres.remplacee, commit: c.sha };
+}
+
 /* ── Routage ──────────────────────────────────────────────────────────── */
 export default {
   async fetch(req, env) {
@@ -397,6 +440,7 @@ export default {
         if (!r) throw new Oups('Recette introuvable.', 404);
         return json(req, { recette: lireObjet(r.ligne) });
       }
+      if (req.method === 'GET' && pathname === '/repliques') return json(req, await lireFichierRepliques(env));
       if (req.method !== 'POST') throw new Oups('Introuvable.', 404);
       const body = await req.json().catch(() => { throw new Oups('Requête illisible.', 400); });
       if (pathname === '/former') {
@@ -406,6 +450,7 @@ export default {
       if (pathname === '/illustrer') return json(req, await illustrer(env, body));
       if (pathname === '/publier') return json(req, await publier(env, body));
       if (pathname === '/corriger') return json(req, await corriger(env, body));
+      if (pathname === '/replique') return json(req, await nouvelleReplique(env, body));
       throw new Oups('Introuvable.', 404);
     } catch (e) {
       return json(req, { erreur: e.message || 'Erreur inattendue.' }, e.status || 500);
