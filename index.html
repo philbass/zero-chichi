@@ -29,11 +29,18 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600;700&display=swap" />
+    <!-- Polices chargées sans bloquer l'affichage (sinon, réseau lent = écran de démarrage qui reste) -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600;700&display=swap" /></noscript>
+    <style>
+      /* Écran d'attente affiché tout de suite, remplacé par l'appli dès qu'elle est prête */
+      html, body { margin: 0; background: #FBF6EA; }
+      .zc-attente { min-height: 100vh; display: grid; place-items: center; font: 700 28px/1.2 Georgia, serif; color: #1F3A2E; }
+    </style>
     <title>Zéro Chichi</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="zc-attente">Zéro Chichi</div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
