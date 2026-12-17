@@ -2,6 +2,19 @@
 // Les nouvelles recettes sont retrouvées automatiquement grâce à leur date d'ajout (champ `added`).
 export const NEWS = [
   {
+    id: '2026-12-17-visite',
+    date: '2026-12-17',
+    title: 'La visite guidée, à ton rythme',
+    groups: [
+      {
+        name: 'Amélioré',
+        items: [
+          { icon: 'play', title: 'Une étape à la fois', text: 'La vidéo « Découvrir l\'appli » s\'arrête maintenant à la fin de chaque étape. Touche l\'écran ou glisse vers la gauche pour passer à la suivante, vers la droite pour revenir.', action: 'video' },
+        ],
+      },
+    ],
+  },
+  {
     id: '2026-12-10-cuisinier',
     date: '2026-12-10',
     title: 'La réponse du cuisinier',

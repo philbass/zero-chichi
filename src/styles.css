@@ -365,6 +365,16 @@ html.tablet .onboarding[role="dialog"] { max-width: none; margin: 0; }
   font-size: 13px; font-weight: 600; pointer-events: none;
   animation: onb-hint 4.5s ease forwards;
 }
+.onboarding-next {
+  /* Fin d'un chapitre : invitation à passer au suivant, qui reste affichée. */
+  position: absolute; left: 50%; bottom: calc(var(--bottom-safe, 0px) + 28px); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 40px);
+  padding: 11px 16px 11px 20px; border-radius: 999px; background: var(--color-text); color: var(--color-bg);
+  font-family: var(--font-heading); font-size: 15px; box-shadow: var(--shadow-lg); pointer-events: none;
+  animation: onb-next 1.6s ease-in-out infinite;
+}
+@keyframes onb-next { 0%, 100% { transform: translateX(-50%); } 50% { transform: translateX(calc(-50% + 4px)); } }
+@media (prefers-reduced-motion: reduce) { .onboarding-next { animation: none; } }
 @keyframes onb-hint { 0%, 8% { opacity: 0; } 15%, 85% { opacity: 1; } 100% { opacity: 0; } }
 .onboarding-end {
   position: absolute; left: 0; right: 0; bottom: 0;

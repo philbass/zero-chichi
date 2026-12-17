@@ -4,7 +4,7 @@ import { track } from './stats.js';
 
 export const ONBOARDING_VIDEO = 'assets/onboarding.mp4';
 export const ONBOARDING_POSTER = 'assets/onboarding-poster.jpg';
-export const ONBOARDING_LENGTH = 'en 45 secondes';
+export const ONBOARDING_LENGTH = 'en 6 étapes, à ton rythme';
 
 const PLAY = 'M7 4.5v15l12-7.5z';
 const REPLAY = ['M3 12a9 9 0 1 0 3-6.7', 'M3 3v6h6'];
@@ -28,6 +28,7 @@ const CHAPTERS = [
 ];
 const chapterAt = t => { let i = 0; while (i + 1 < CHAPTERS.length && t >= CHAPTERS[i + 1].t - 0.05) i++; return i; };
 const HOLD_MS = 220; // appui long : pause, comme sur Instagram
+const STOP_EARLY = 0.08; // arrêt juste avant le chapitre suivant, pour rester sur l'image du chapitre en cours
 
 /* first : affichée d'office au premier lancement (bouton « Passer ») ; sinon ouverte depuis l'accueil (« Fermer »). */
 export default function Onboarding({ first, onClose }) {
@@ -37,6 +38,7 @@ export default function Onboarding({ first, onClose }) {
   const [ended, setEnded] = useState(false);
   const [time, setTime] = useState(0);
   const [hint, setHint] = useState(true);
+  const [waiting, setWaiting] = useState(false); // fin d'un chapitre : on attend que la personne touche ou glisse
   const press = useRef(null);
   const endedRef = useRef(false);
   endedRef.current = ended;
@@ -59,7 +61,16 @@ export default function Onboarding({ first, onClose }) {
   // Avancement fluide des segments.
   useEffect(() => {
     let raf;
-    const tick = () => { const v = ref.current; if (v) setTime(v.currentTime); raf = requestAnimationFrame(tick); };
+    const tick = () => {
+      const v = ref.current;
+      if (v) {
+        // Chaque chapitre s'arrête à sa fin : la suite vient au toucher ou au glissement, pas toute seule.
+        const t = v.currentTime, i = chapterAt(t), next = CHAPTERS[i + 1];
+        if (next && !v.paused && t >= next.t - STOP_EARLY) { v.pause(); v.currentTime = next.t - STOP_EARLY; setWaiting(true); }
+        setTime(v.currentTime);
+      }
+      raf = requestAnimationFrame(tick);
+    };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, []);
@@ -74,7 +85,7 @@ export default function Onboarding({ first, onClose }) {
   const seek = t => {
     const v = ref.current;
     if (!v) return;
-    v.currentTime = t; setTime(t); setEnded(false);
+    v.currentTime = t; setTime(t); setEnded(false); setWaiting(false);
     v.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
   };
   const step = dir => {
@@ -100,14 +111,14 @@ export default function Onboarding({ first, onClose }) {
     press.current = null;
     if (!p) return;
     clearTimeout(p.timer);
-    if (p.hold) { setHeld(false); ref.current?.play().catch(() => {}); return; }
+    if (p.hold) { setHeld(false); if (!waiting) ref.current?.play().catch(() => {}); return; }
     if (blocked) { seek(ref.current?.currentTime || 0); return; }
     // Glisser vers la gauche = chapitre suivant, vers la droite = précédent ; sinon simple toucher.
     const dx = e.clientX - p.cx, dy = e.clientY - p.cy;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { step(dx < 0 ? 1 : -1); return; }
     step(p.x < 0.3 ? -1 : 1);
   };
-  const onCancel = () => { const p = press.current; press.current = null; if (p) { clearTimeout(p.timer); if (p.hold) { setHeld(false); ref.current?.play().catch(() => {}); } } };
+  const onCancel = () => { const p = press.current; press.current = null; if (p) { clearTimeout(p.timer); if (p.hold) { setHeld(false); if (!waiting) ref.current?.play().catch(() => {}); } } };
 
   const dur = ref.current?.duration || 44.3;
   const cur = chapterAt(time);
@@ -138,11 +149,17 @@ export default function Onboarding({ first, onClose }) {
         </div>
       </div>
 
-      {hint && !blocked && !ended && <div className="onboarding-hint" aria-hidden="true">Touche ou glisse pour avancer · Appui long : pause</div>}
+      {waiting && !blocked && !ended && !held && (
+        <div className="onboarding-next" aria-live="polite">
+          {cur + 2 < CHAPTERS.length ? 'Touche ou glisse pour continuer' : 'Touche pour la dernière étape'}
+          <Svg d="M9 6l6 6-6 6" size={16} sw={3} />
+        </div>
+      )}
+      {hint && !waiting && !blocked && !ended && <div className="onboarding-hint" aria-hidden="true">Chaque étape attend ton toucher · Appui long : pause</div>}
 
       {blocked && !ended && (
         <button className="reset press onboarding-play" onClick={() => seek(ref.current?.currentTime || 0)}>
-          <Svg d={PLAY} size={22} fill="currentColor" sw={0} />Voir la visite (45 s)
+          <Svg d={PLAY} size={22} fill="currentColor" sw={0} />Voir la visite
         </button>
       )}
 
