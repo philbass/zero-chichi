@@ -1,0 +1,33 @@
+# Dessine les propositions d'un accessoire de saison du logo (Gemini), sur une branche de travail.
+# Lancé à chaque envoi qui modifie scripts/accessoire-saison.txt (une ligne : nom | nombre | description).
+name: Accessoire de saison du logo
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - scripts/accessoire-saison.txt
+permissions:
+  contents: write
+jobs:
+  dessiner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock sharp@0.34
+      - name: Dessiner
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          IFS='|' read -r NOM NB DESC < scripts/accessoire-saison.txt
+          node scripts/accessoire-saison.mjs "$(echo $NOM)" "$(echo $NB)" "$DESC"
+      - name: Enregistrer sur la branche
+        run: |
+          git add public/assets/saisons
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Propositions d'accessoire de saison (Gemini)"
+          git push
