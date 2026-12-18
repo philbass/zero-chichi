@@ -3,7 +3,7 @@
 // - Fichiers de /assets/ (noms uniques à chaque version) : servis directement depuis le cache.
 // - Le reste : réseau d'abord, mais si le réseau ne répond pas en quelques secondes,
 //   la copie enregistrée est servie tout de suite (et le réseau met le cache à jour en arrière-plan).
-const CACHE = 'zero-chichi-v12';
+const CACHE = 'zero-chichi-v13';
 const DELAI_RESEAU = 3000; // ms
 
 self.addEventListener('install', e => {
