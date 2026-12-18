@@ -41,7 +41,7 @@ en plus de React : `qrcode-generator`. `vite.config.js` utilise `base: './'` (ch
 | `src/RecipeEditor.jsx` | Saisie d'une recette perso (photo, titre, ingrédients, étapes, « Coller une recette entière ») |
 | `src/lib.js` | Utilitaires : formats de temps/quantités, analyse de texte de recette, prompts IA, images |
 | `src/season.js` | Saison d'une recette devinée d'après ingrédients et type de plat |
-| `src/seasonLogo.jsx` | Accessoire aquarelle à côté de « Zéro » dans le logo, qui change selon la date (`public/assets/saisons/`) |
+| `src/seasonLogo.jsx` | Accessoire aquarelle du logo, qui change selon la date (`public/assets/saisons/`) : saisons, Noël/Nouvel An, et 16 animations de l'année (`EVENTS`, 3 jours avant et après chaque fête, dates variables calculées depuis Pâques) |
 | `src/news.js` | Journal des nouveautés (le plus récent en premier) |
 | `src/cuisinier.jsx` + `src/repliques.js` + `src/repliquesFichier.js` | Rubrique « La réponse du cuisinier » en haut de l'accueil : une réplique par jour (voir la section dédiée) |
 | `src/onboarding.jsx` | Visite guidée vidéo au format « Stories », affichée au premier lancement |
