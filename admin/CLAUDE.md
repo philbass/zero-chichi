@@ -32,6 +32,7 @@ aperçu (modifier, « Autre illustration ») → date → **publication**.
 |---|---|
 | `admin/Admin.jsx` | Tous les écrans : code d'accès, accueil, saisie, traitement, aperçu, modifier, publication, calendrier, recettes, réglages. Brouillon gardé sur le téléphone (`localStorage` `zca:brouillon`). |
 | `admin/Repliques.jsx` | La réponse du cuisinier : carte de l'accueil, liste (Programmées / Réserve, recherche) et ajout d'une réplique. |
+| `admin/LiensAstuce.jsx` + `admin/liens.js` | Écran Modifier : l'astuce et ses recettes liées (tests : `node admin/test/liens.test.mjs`). |
 | `admin/api.js` | Appels au relais (même adresse que l'app) ; mode `?demo` avec des réponses simulées. |
 | `admin/illus.js` | Prompt d'illustration : le même que `scripts/illustrer.mjs` (style, mise en scène selon la catégorie). |
 | `admin/admin.css` | Styles, mêmes couleurs et polices que Zéro Chichi. |
@@ -66,6 +67,14 @@ Code partagé avec Zéro Chichi (une modification là-bas touche aussi l'admin) 
   Commit direct sur `main` « Correction : … depuis Zéro Chichi Admin ».
 - Écran Modifier : un ingrédient dont la ligne n'a pas été touchée est gardé tel quel (la relecture du
   texte arrondit certains cas : « 6 à 8 gousses », ¼…).
+
+## Lier une recette dans l'astuce (déc. 2026)
+
+- Écran Modifier : l'astuce s'affiche en texte simple (jamais les `[[id|texte]]`), avec dessous les recettes liées
+  (croix pour retirer) et « Lier une recette » (recherche ; les recettes nommées dans l'astuce sont proposées en premier).
+- Le lien se pose sur le texte sélectionné, sinon sur le nom de la recette trouvé dans l'astuce (accents et petits
+  mots ignorés), sinon « Voir aussi : … » est ajouté à la fin. Texte du lien effacé ensuite : remis à la fin, avec un avertissement.
+- Une recette programmée peut être liée : Zéro Chichi n'affiche sa vignette qu'à partir de sa date.
 
 ## La réponse du cuisinier (déc. 2026)
 
