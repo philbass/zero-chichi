@@ -162,3 +162,9 @@ button.ligne:disabled { opacity: .7; cursor: default; }
 .rq-auj { align-self: flex-start; font-size: 11px; padding: 1px 8px; }
 .barre-fixe { position: sticky; bottom: calc(76px + var(--bas)); padding: 12px 0; background: var(--bg); border-top: 1px solid var(--trait); display: flex; }
 .tourne.clair { border-color: var(--bg); border-right-color: transparent; }
+
+/* Recettes liées dans l'astuce */
+.astuce-champ { gap: 10px; }
+.astuce-champ > .bouton { flex: none; align-self: flex-start; }
+.astuce .ligne { margin-top: 6px; }
+.feuille { position: fixed; inset: 0; z-index: 10; max-width: 560px; margin: 0 auto; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; }

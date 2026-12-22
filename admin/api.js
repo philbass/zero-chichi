@@ -84,7 +84,7 @@ const demo = {
     const j = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
     const futures = [['pain-perdu', 'Pain perdu', 1], ['fondue-savoyarde', 'Fondue savoyarde', 4], ['papillotes-saumon-poireaux', 'Papillotes de saumon aux poireaux', 6], ['veloute-chataignes', 'Velouté de châtaignes', 8], ['sables-noel', 'Sablés de Noël', 11]]
       .map(([id, name, n]) => ({ id, name, added: j(n), img: id + '.webp', cats: ['Plats'] }));
-    return { recettes: [...RECIPES.map(r => ({ id: r.id, name: r.name, added: r.added, img: r.img, cats: r.cats })), ...futures] };
+    return { recettes: [...RECIPES.filter(r => !futures.some(f => f.id === r.id)).map(r => ({ id: r.id, name: r.name, added: r.added, img: r.img, cats: r.cats })), ...futures] };
   },
   async former() { await pause(1800); return { recette: { ...DEMO_RECETTE }, remarques: 'Temps de cuisson estimé : la source ne le précisait pas.' }; },
   async illustrer() {

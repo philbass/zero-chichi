@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, DEMO, SITE, lireCode, garderCode } from './api.js';
 import { promptIllustration } from './illus.js';
+import { ChampAstuce } from './LiensAstuce.jsx';
+import { lireAstuce, ecrireAstuce } from './liens.js';
 import { CarteRepliques, ListeRepliques, FormReplique } from './Repliques.jsx';
 import { prepareIllustration, blobToDataUrl } from '../src/imageTools.js';
 import { macros } from '../src/nutrition.js';
@@ -530,13 +532,14 @@ function Traitement({ b, maj, aller }) {
 }
 
 /* ── Aperçu : la recette comme dans Zéro Chichi ───────────────────────── */
-function Apercu({ b, maj, aller, onCorrigee }) {
+function Apercu({ b, maj, aller, etat, onCorrigee }) {
   const r = b.recette;
   const [illusEnCours, setIllusEnCours] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [err, setErr] = useState('');
   if (!r) return <div className="ecran"><div className="pile"><Entete titre="Aperçu" retour={() => aller('accueil')} /><p>Pas de recette en cours.</p></div></div>;
   const m = macros(r);
+  const astuce = lireAstuce(r.tip);
   const saisons = seasonsOf(r);
   const autre = async () => {
     setIllusEnCours(true); setErr('');
@@ -582,7 +585,12 @@ function Apercu({ b, maj, aller, onCorrigee }) {
           })}</div>
           <h2 className="h t20">Étapes</h2>
           <ol className="etapes">{r.steps.map((s, k) => <li key={k}><span className="num h">{k + 1}</span><span>{s}</span></li>)}</ol>
-          {r.tip && <div className="astuce"><span className="h">Astuce</span><span>{r.tip.replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1')}</span></div>}
+          {r.tip && <div className="astuce"><span className="h">Astuce</span><span>{astuce.texte}</span>
+            {astuce.liens.map(l => {
+              const x = (etat || []).find(y => y.id === l.id);
+              return <div key={l.id} className="ligne"><Vignette img={x?.img} data={x?.imgData} /><div className="txt"><span className="nom">{x?.name || l.texte}</span>
+                {x && !estEnLigne(x) && <span className="doux">À venir : le lien apparaîtra le {jolieDate(x.added)}</span>}</div></div>;
+            })}</div>}
         </div>
       </div>
       <Barre>
@@ -597,12 +605,13 @@ function Apercu({ b, maj, aller, onCorrigee }) {
 }
 
 /* ── Modifier ─────────────────────────────────────────────────────────── */
-function Modifier({ b, maj, aller }) {
+function Modifier({ b, maj, aller, etat }) {
   const r = b.recette;
   const [f, setF] = useState(() => ({
-    name: r.name, cats: r.cats, t: r.t, p: r.p, tip: r.tip || '',
+    name: r.name, cats: r.cats, t: r.t, p: r.p, astuce: lireAstuce(r.tip),
     ing: r.ing.map(ingredientToLine).join('\n'), steps: r.steps.join('\n'),
   }));
+  const astuceAvant = useRef(f.astuce);
   const set = k => e => setF({ ...f, [k]: e.target.value });
   const enregistrer = () => {
     // Ligne non touchée : l'ingrédient d'origine est gardé tel quel (la relecture du texte peut l'arrondir).
@@ -610,7 +619,9 @@ function Modifier({ b, maj, aller }) {
     const ing = f.ing.split('\n').map(l => l.trim()).filter(Boolean).map(l => avant.get(l) || parseIngredient(l)).filter(Boolean);
     const steps = f.steps.split('\n').map(l => l.trim()).filter(Boolean);
     const n = { ...r, name: f.name.trim() || r.name, cats: f.cats.length ? f.cats : r.cats, t: Math.max(1, +f.t || r.t), p: Math.max(1, +f.p || r.p), ing, steps };
-    if (f.tip.trim()) n.tip = f.tip.trim(); else delete n.tip;
+    // Astuce non touchée : gardée telle quelle.
+    const tip = f.astuce === astuceAvant.current ? r.tip : ecrireAstuce(f.astuce, id => (etat || []).find(x => x.id === id)?.name);
+    if (tip) n.tip = tip; else delete n.tip;
     maj({ recette: n, modifie: true });
     aller('apercu');
   };
@@ -630,7 +641,8 @@ function Modifier({ b, maj, aller }) {
         </div>
         <label className="champ"><span>Ingrédients <span className="doux">(un par ligne)</span></span><textarea rows={9} value={f.ing} onChange={set('ing')} /></label>
         <label className="champ"><span>Étapes <span className="doux">(une par ligne)</span></span><textarea rows={9} value={f.steps} onChange={set('steps')} /></label>
-        <label className="champ"><span>Astuce</span><textarea rows={3} value={f.tip} onChange={set('tip')} /></label>
+        <ChampAstuce valeur={f.astuce} changer={astuce => setF({ ...f, astuce })} recettes={etat} idRecette={r.id}
+          Ico={Ico} I={I} Entete={Entete} Vignette={Vignette} jolieDate={jolieDate} estEnLigne={estEnLigne} />
       </div>
       <Barre><button type="button" className="bouton clair" onClick={() => aller('apercu')}>Annuler</button><button type="button" className="bouton" onClick={enregistrer}>Enregistrer</button></Barre>
     </div>
